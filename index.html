@@ -1,0 +1,1974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>DELTA // SOVEREIGN ANALYST TERMINAL</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+
+:root{
+  --bg:       #0C0E12;   /* void base */
+  --s0:       #0C0E12;   /* surface-container-lowest / input wells */
+  --s1:       #111318;   /* primary surface */
+  --s2:       #191C22;   /* elevated surface */
+  --s3:       #22262E;   /* higher elevation */
+  --s4:       #2C3039;   /* hover / active */
+  --s5:       #333539;   /* floating / overlay */
+  --cy:       #3CD7FF;   /* Terminal Blue — primary action/labels */
+  --cy-d:     #27A8CC;
+  --cy-x:     rgba(60,215,255,0.10);
+  --cy-xx:    rgba(60,215,255,0.05);
+  --pu:       #FFB787;   /* Bloomberg Orange — secondary highlights */
+  --pu-d:     #CC8A55;
+  --pu-x:     rgba(255,183,135,0.12);
+  --up:       #3CE36A;   /* Grow Green — positive delta */
+  --dn:       #FFB4AB;   /* Error red — negative delta */
+  --ov:       rgba(255,255,255,0.12); /* ghost border */
+  --tx:       #E8ECF0;
+  --tx-2:     #A8C4D8;
+  --tx-3:     #667788;
+  --tx-4:     #3D4A55;
+  --c-ds:     #3CD7FF;
+  --c-ms:     #FFB787;
+  --c-ws:     #3CE36A;
+  --c-mth:    #FFB4AB;
+  --mono:     'Space Grotesk','JetBrains Mono','Roboto Mono',monospace;
+  --sidebar-w:220px;
+  --top-h:    44px;
+  --status-h: 24px;
+  /* backward compat */
+  --acc:      #3CD7FF;
+  --acc-d:    #27A8CC;
+  --acc-x:    rgba(60,215,255,0.10);
+  --acc-xx:   rgba(60,215,255,0.05);
+  --bdr:      rgba(255,255,255,0.12);
+  --bdr-2:    rgba(255,255,255,0.08);
+  --bdr-3:    rgba(255,255,255,0.05);
+  --bg-1:     #111318;
+  --bg-2:     #191C22;
+  --bg-3:     #22262E;
+  --bg-4:     #2C3039;
+  --cyan:     #3CD7FF;
+}
+html.light{
+  /* Quant Edge Terminal — Architectural Ledger light palette */
+  --bg:#F2F3FF;--s0:#FFFFFF;--s1:#FAFBFF;--s2:#EAEDFF;--s3:#E0E4F8;--s4:#D4D9F0;--s5:#C8CEE8;
+  --cy:#0058BE;--cy-d:#003D88;--cy-x:rgba(0,88,190,0.1);
+  --pu:#855300;--pu-x:rgba(133,83,0,0.12);
+  --up:#006947;--dn:#BA1A1A;--ov:rgba(0,0,0,0.12);
+  --tx:#131B2E;--tx-2:#1E2D44;--tx-3:#455A74;--tx-4:#7390A8;
+  --c-ds:#0058BE;--c-ms:#855300;--c-ws:#006947;--c-mth:#BA1A1A;
+  --acc:#0058BE;--acc-d:#003D88;--acc-x:rgba(0,88,190,0.1);--acc-xx:rgba(0,88,190,0.05);
+  --bdr:rgba(0,0,0,0.1);--bdr-2:rgba(0,0,0,0.07);--bdr-3:rgba(0,0,0,0.04);
+  --bg-1:#FFFFFF;--bg-2:#EAEDFF;--bg-3:#E0E4F8;--bg-4:#D4D9F0;
+}
+html.light body{background:var(--bg);color:var(--tx);}
+html.light .scanline{display:none;}
+html.light .micro-grid{background-image:radial-gradient(circle,#94A3B8 1px,transparent 1px);opacity:0.07;}
+
+/* SCANLINE + MICROGRID */
+.scanline{width:100%;height:100%;z-index:50;pointer-events:none;position:fixed;top:0;left:0;
+  background:linear-gradient(0deg,rgba(18,16,16,0) 50%,rgba(255,255,255,0.02) 50%),
+             linear-gradient(90deg,rgba(255,0,0,0.01),rgba(0,255,0,0.01),rgba(0,0,255,0.01));
+  background-size:100% 2px,3px 100%;}
+.micro-grid{background-image:radial-gradient(circle,#484848 1px,transparent 1px);
+  background-size:16px 16px;opacity:0.05;position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* RESET */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--mono);font-size:12px;line-height:1.4;cursor:crosshair;}
+input[type=number]{-moz-appearance:textfield;}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;}
+::-webkit-scrollbar{width:2px;height:2px;}
+::-webkit-scrollbar-track{background:var(--s0);}
+::-webkit-scrollbar-thumb{background:var(--pu);}
+button{cursor:crosshair;font-family:var(--mono);}
+input{cursor:text;}
+
+/* SHELL */
+.shell{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+
+/* TOPBAR */
+.topbar{height:var(--top-h);background:var(--s1);border-bottom:1px solid var(--ov);
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0;z-index:40;position:relative;}
+.hbg{display:flex;flex-direction:column;justify-content:center;gap:4px;width:32px;height:32px;
+  background:none;border:1px solid var(--ov);cursor:crosshair;padding:5px 6px;flex-shrink:0;margin-right:8px;}
+.hbg span{display:block;height:1.5px;background:var(--cy);border-radius:0;transition:all 0.15s ease;}
+.hbg:hover span{background:#00E5FF;}
+.hbg:hover{border-color:var(--cy);}
+.tb-brand{font-size:18px;font-weight:700;color:var(--cy);letter-spacing:0.15em;font-style:italic;}
+.tb-fullname{font-size:9px;color:rgba(0,255,255,0.5);letter-spacing:0.08em;font-weight:400;}
+.tb-tag{font-size:9px;font-weight:700;color:var(--pu);letter-spacing:0.15em;text-transform:uppercase;}
+.tb-right{display:flex;align-items:center;gap:8px;}
+.tb-time{font-size:11px;color:var(--pu);font-family:var(--mono);font-weight:600;letter-spacing:0.1em;}
+.tb-btn{background:transparent;border:1px solid var(--ov);color:var(--cy);font-size:9px;font-family:var(--mono);
+  padding:4px 10px;cursor:crosshair;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  transition:all 0.1s;}
+.tb-btn:hover{background:var(--cy);color:#000;border-color:var(--cy);}
+.tb-status{font-size:9px;color:var(--tx-3);letter-spacing:0.08em;}
+.save-pip{width:5px;height:5px;display:inline-block;background:var(--up);}
+.save-pip.dirty{background:var(--cy);animation:blink 1.5s infinite;}
+
+/* SIDEBAR — icon rail */
+.sidebar{position:fixed;left:0;top:var(--top-h);bottom:0;width:var(--sidebar-w);background:var(--s0);
+  border-right:1px solid var(--ov);z-index:35;display:flex;flex-direction:column;align-items:stretch;
+  padding:0;overflow:hidden;transition:width 0.2s ease;}
+.sidebar.collapsed{width:0!important;border-right:none;overflow:hidden;}
+.sb-brand-mini{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ov);flex-shrink:0;}
+.sb-brand-mini .sb-logo{font-size:18px;font-weight:700;color:var(--cy);letter-spacing:0.15em;font-style:italic;}
+.sb-brand-mini .sb-ver{font-size:8px;color:var(--tx-4);letter-spacing:0.1em;margin-top:1px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 14px;
+  font-size:10px;color:var(--tx-4);font-family:var(--mono);letter-spacing:0.08em;text-transform:uppercase;
+  border:none;background:none;width:100%;cursor:crosshair;transition:all 0.1s;
+  border-left:2px solid transparent;border-bottom:1px solid rgba(72,72,72,0.15);white-space:nowrap;}
+.nav-item:hover{background:var(--s3);color:var(--cy);}
+.nav-item.on{background:var(--s3);color:var(--cy);border-left-color:var(--cy);}
+.nav-item .ni-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0;}
+.nav-key{font-size:8px;color:var(--pu);font-weight:700;margin-left:auto;}
+.sb-sessions{padding:8px 10px;border-top:1px solid var(--ov);width:100%;}
+.sb-sess-title{font-size:8px;color:var(--pu);letter-spacing:0.12em;margin-bottom:5px;font-weight:700;text-transform:uppercase;}
+.sess-tab{padding:4px 8px;font-size:9px;color:var(--tx-4);background:var(--s2);margin-bottom:2px;cursor:crosshair;
+  display:flex;justify-content:space-between;align-items:center;transition:all 0.1s;white-space:nowrap;overflow:hidden;}
+.sess-tab:hover{background:var(--s3);color:var(--cy);}
+.sess-tab.on{background:var(--cy-x);color:var(--cy);}
+.sess-x{background:none;border:none;color:var(--tx-4);font-size:10px;cursor:crosshair;line-height:1;flex-shrink:0;}
+.sess-x:hover{color:var(--dn);}
+.sess-new{width:100%;padding:5px 8px;background:none;border:1px dashed var(--ov);
+  color:var(--tx-4);font-size:9px;font-family:var(--mono);cursor:crosshair;margin-top:4px;letter-spacing:0.08em;text-transform:uppercase;}
+.sess-new:hover{border-color:var(--cy);color:var(--cy);}
+.sb-footer{padding:8px 10px;border-top:1px solid var(--ov);width:100%;flex-shrink:0;}
+.sb-version{font-size:8px;color:var(--tx-4);line-height:1.8;letter-spacing:0.05em;}
+
+/* CALCULATOR in sidebar */
+#calc-display{background:var(--s0);border-bottom:1px solid var(--ov);padding:6px 8px;font-size:14px;
+  font-family:var(--mono);color:var(--cy);text-align:right;min-height:28px;letter-spacing:0.02em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;}
+#calc-expr{font-size:8px;color:var(--tx-4);text-align:right;padding:2px 8px;min-height:12px;letter-spacing:0.04em;}
+.cbtn{background:var(--s2);border:none;border-right:1px solid var(--s0);border-bottom:1px solid var(--s0);
+  color:var(--tx-3);font-size:10px;font-family:var(--mono);padding:6px 2px;cursor:crosshair;
+  transition:background 0.1s;text-align:center;font-weight:500;}
+.cbtn:hover{background:var(--s4);color:var(--tx);}
+.cbtn:active{background:var(--s5);}
+.cbtn-fn{background:var(--s3);color:var(--tx-3);}
+.cbtn-op{background:var(--s3);color:var(--pu);}
+.cbtn-op:hover{background:var(--pu);color:#fff;}
+.cbtn-eq{background:var(--cy);color:#000;font-weight:700;}
+.cbtn-eq:hover{background:#00E5FF;}
+
+/* MAIN */
+.body-row{display:flex;flex:1;overflow:hidden;margin-left:var(--sidebar-w);transition:margin-left 0.2s ease;}
+.body-row.sb-collapsed{margin-left:0;}
+.main{flex:1;overflow-y:auto;background:var(--bg);}
+.page{display:none;}
+.page.on{display:block;}
+
+/* PANEL HEADERS */
+.panel-bar{background:var(--s2);border-bottom:1px solid var(--ov);padding:6px 16px;
+  display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10;}
+.panel-title{font-size:10px;color:var(--pu);font-weight:700;letter-spacing:0.15em;text-transform:uppercase;}
+.panel-sub{font-size:8px;color:var(--tx-4);letter-spacing:0.1em;}
+.panel-body{padding:12px 16px;}
+.panel-body-tight{padding:8px 16px;}
+
+/* SECTION HEADER */
+.section-bar{background:var(--s2);padding:4px 16px;display:flex;align-items:center;gap:8px;
+  font-size:9px;color:var(--pu);letter-spacing:0.15em;font-weight:700;text-transform:uppercase;margin-top:8px;}
+.section-dot{width:4px;height:4px;background:var(--pu);}
+
+/* INPUT SECTIONS */
+.input-section{background:var(--s1);margin-bottom:2px;}
+.input-section-hdr{background:var(--s2);padding:5px 16px;display:flex;align-items:center;gap:8px;
+  border-bottom:1px solid var(--ov);}
+.itype-bar{width:2px;height:14px;}
+.itype-name{font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;}
+.itype-desc{font-size:8px;color:var(--tx-4);margin-left:auto;letter-spacing:0.06em;}
+.input-grid{padding:10px 16px;}
+.input-block{background:var(--s0);padding:8px 10px;margin-top:6px;}
+.input-block-label{font-size:8px;color:#BEC7D4;letter-spacing:0.1em;text-transform:uppercase;
+  margin-bottom:6px;display:flex;align-items:center;gap:6px;font-weight:600;}
+.input-block-label::after{content:'';flex:1;height:1px;background:var(--ov);opacity:0.3;}
+.auto-row{background:var(--s2);padding:8px 10px;margin-top:6px;}
+.auto-row-label{font-size:8px;color:var(--pu);letter-spacing:0.1em;text-transform:uppercase;
+  margin-bottom:6px;display:flex;align-items:center;gap:6px;font-weight:600;}
+.auto-row-label::after{content:'';flex:1;height:1px;background:var(--pu);opacity:0.2;}
+
+/* INPUT FIELDS */
+.fg{display:flex;flex-direction:column;gap:2px;}
+.fl{font-size:8px;color:var(--cy);letter-spacing:0.1em;font-weight:600;text-transform:uppercase;}
+.fi{width:100%;height:26px;padding:0 8px;background:var(--s0);color:var(--tx);
+  border:1px solid var(--ov);border-width:0 0 1px 0;font-size:11px;font-family:var(--mono);
+  outline:none;transition:border-color 0.1s;}
+.fi:hover{border-color:var(--cy-d);}
+.fi:focus{border-color:var(--pu);color:var(--cy);}
+.fi::placeholder{color:var(--tx-4);}
+.fa{width:100%;height:26px;padding:0 8px;background:var(--cy-xx);color:var(--cy);
+  border:none;border-bottom:1px solid rgba(0,255,255,0.15);font-size:11px;font-family:var(--mono);
+  cursor:default;pointer-events:none;font-weight:600;}
+.fi-w{position:relative;}
+.fi-w .sym{position:absolute;left:7px;top:50%;transform:translateY(-50%);font-size:10px;color:var(--tx-3);}
+.fi-w .fi,.fi-w .fa{padding-left:18px;}
+/* Date inputs */
+.fi[type=date]{color-scheme:dark;background:var(--s0);}
+html.light .fi[type=date]{color-scheme:light;}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;}
+.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;}
+
+/* NS CARDS */
+.ns-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin-bottom:2px;}
+.ns-card{background:var(--s1);padding:12px 16px;}
+.ns-label{font-size:9px;color:#BEC7D4;letter-spacing:0.15em;text-transform:uppercase;font-weight:700;margin-bottom:4px;}
+.ns-value{font-size:24px;font-weight:700;color:var(--cy);font-family:var(--mono);letter-spacing:-0.02em;line-height:1.1;}
+.ns-delta{font-size:10px;font-family:var(--mono);font-weight:600;margin-top:4px;}
+.ns-base{font-size:9px;color:var(--tx-4);font-family:var(--mono);margin-top:2px;}
+.ns-card.c-amber .ns-value,.ns-card.c-cyan .ns-value{color:var(--cy);}
+.ns-card.c-green .ns-value{color:var(--up);}
+
+/* DATA TABLE */
+.dt-wrap{overflow-x:auto;}
+.dt{width:100%;border-collapse:collapse;font-size:10px;font-family:var(--mono);}
+.dt thead tr{background:var(--s2);}
+.dt th{padding:5px 10px;text-align:right;font-size:8px;font-weight:700;color:var(--cy);
+  letter-spacing:0.1em;text-transform:uppercase;border-bottom:1px solid var(--cy);white-space:nowrap;}
+.dt th:first-child{text-align:left;}
+.dt td{padding:4px 10px;text-align:right;color:var(--tx-2);white-space:nowrap;font-family:var(--mono);}
+.dt td:first-child{text-align:left;color:var(--tx-3);font-size:9px;}
+.dt tr:nth-child(even) td{background:var(--s1);}
+.dt tr:hover td{background:var(--s4);}
+.dt .tr-tot td{background:var(--s2);color:var(--cy);font-weight:700;border-top:1px solid var(--cy);}
+.dt .tr-tot td:first-child{color:var(--cy);}
+.c-ds{color:var(--c-ds)!important;}.c-ms{color:var(--c-ms)!important;}
+.c-ws{color:var(--c-ws)!important;}.c-mth{color:var(--c-mth)!important;}
+
+/* SLIDERS */
+.sg{display:flex;flex-direction:column;gap:4px;margin-bottom:14px;}
+.sg-top{display:flex;justify-content:space-between;align-items:center;}
+.sg-lbl{font-size:9px;color:#BEC7D4;font-family:var(--mono);text-transform:uppercase;letter-spacing:0.06em;}
+.sg-right{display:flex;align-items:center;gap:5px;}
+.sg-num{width:80px;height:22px;padding:0 6px;text-align:right;background:var(--s0);color:var(--tx);
+  border:none;border-bottom:1px solid var(--ov);font-size:10px;font-family:var(--mono);outline:none;}
+.sg-num:focus{border-color:var(--pu);color:var(--cy);}
+.sg-badge{font-size:9px;font-weight:700;font-family:var(--mono);padding:1px 5px;}
+.sg-badge.up{color:var(--up);background:rgba(74,246,195,0.1);}
+.sg-badge.dn{color:var(--dn);background:rgba(255,113,108,0.1);}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:1px;background:var(--ov);cursor:crosshair;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;background:var(--cy);cursor:crosshair;border:none;}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:var(--cy);cursor:crosshair;border:none;}
+input[type=range]:disabled{opacity:0.3;cursor:not-allowed;}
+.sg-bounds{display:flex;justify-content:space-between;font-size:8px;color:var(--tx-4);font-family:var(--mono);}
+
+/* LEVER PANEL */
+.lv-panel{background:var(--s1);margin-bottom:2px;}
+.lv-panel-hdr{padding:6px 14px;background:var(--s2);border-bottom:1px solid var(--ov);
+  display:flex;align-items:center;gap:8px;}
+.lv-panel-hdr .dot{width:5px;height:5px;}
+.lv-panel-hdr .ttl{font-size:9px;font-weight:700;color:var(--tx-2);letter-spacing:0.1em;text-transform:uppercase;}
+.lv-panel-body{padding:12px 14px;}
+
+/* RT */
+.rt-box{background:var(--s0);padding:10px 12px;margin-bottom:6px;}
+.rt-label{font-size:8px;color:var(--cy);letter-spacing:0.12em;margin-bottom:7px;font-weight:700;text-transform:uppercase;}
+.rt-row{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.rt-row label{font-size:9px;color:var(--tx-3);width:130px;flex-shrink:0;}
+.rt-val{font-size:10px;color:var(--tx);font-family:var(--mono);flex:1;}
+.rt-inp{height:24px;padding:0 8px;background:var(--s0);border:none;border-bottom:1px solid var(--ov);
+  font-size:10px;font-family:var(--mono);color:var(--tx);width:160px;outline:none;}
+.rt-inp:focus{border-color:var(--pu);color:var(--cy);}
+
+/* CHART CARDS */
+.ccard{background:var(--s1);margin-bottom:2px;}
+.ccard-hdr{background:var(--s2);padding:5px 14px;border-bottom:1px solid var(--ov);
+  font-size:8px;color:var(--cy);letter-spacing:0.12em;font-weight:700;text-transform:uppercase;}
+.ccard-body{padding:10px 12px;}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid var(--ov);
+  background:none;color:var(--tx-3);font-size:9px;font-family:var(--mono);cursor:crosshair;
+  transition:all 0.1s;text-transform:uppercase;letter-spacing:0.1em;font-weight:600;}
+.btn:hover{border-color:var(--cy);color:var(--cy);}
+.btn-primary{background:var(--cy);border-color:var(--cy);color:#000;font-weight:700;}
+.btn-primary:hover{background:#00E5FF;border-color:#00E5FF;}
+.btn-primary:disabled{opacity:0.4;cursor:not-allowed;}
+.btn-pu{background:var(--pu);border-color:var(--pu);color:#fff;font-weight:700;}
+.btn-pu:hover{background:#D020FF;}
+
+/* TABBAR */
+.tabbar{display:flex;background:var(--s2);border-bottom:1px solid var(--ov);}
+.tabbtn{padding:7px 14px;font-size:9px;font-family:var(--mono);color:var(--tx-4);background:none;
+  border:none;border-bottom:2px solid transparent;margin-bottom:-1px;cursor:crosshair;
+  letter-spacing:0.08em;text-transform:uppercase;font-weight:600;transition:all 0.1s;}
+.tabbtn:hover{color:var(--cy);}
+.tabbtn.on{color:var(--cy);border-bottom-color:var(--cy);}
+
+/* STATUS BAR */
+.statusbar{height:var(--status-h);background:var(--s0);border-top:1px solid var(--ov);
+  display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+  flex-shrink:0;font-size:8px;color:var(--tx-4);font-family:var(--mono);letter-spacing:0.08em;position:relative;z-index:40;}
+.status-left{display:flex;align-items:center;gap:16px;}
+.status-item{display:flex;align-items:center;gap:4px;}
+.status-dot{width:4px;height:4px;}
+.status-dot.live{background:var(--up);}
+.status-dot.warn{background:var(--cy);}
+
+/* CHAT */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - var(--top-h) - var(--status-h) - 36px);}
+.chat-msgs{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:5px;}
+.cmsg{display:flex;}
+.cmsg.user{justify-content:flex-end;}
+.cbub{max-width:80%;padding:8px 12px;font-size:10px;line-height:1.6;white-space:pre-wrap;font-family:var(--mono);}
+.cbub.ai{background:var(--s2);border-left:2px solid var(--cy);}
+.cbub.user{background:var(--cy-x);border-left:2px solid var(--pu);color:var(--cy);}
+.chat-bar{display:flex;gap:2px;padding:8px 12px;background:var(--s2);border-top:1px solid var(--ov);}
+.cinput{flex:1;height:28px;padding:0 10px;background:var(--s0);border:none;border-bottom:1px solid var(--ov);
+  color:var(--tx);font-size:10px;font-family:var(--mono);outline:none;}
+.cinput:focus{border-color:var(--pu);color:var(--cy);}
+.cinput::placeholder{color:var(--tx-4);}
+.api-strip{background:var(--s2);border-bottom:1px solid var(--ov);padding:6px 12px;display:flex;align-items:center;gap:10px;}
+.api-lbl{font-size:8px;color:var(--cy);font-weight:700;letter-spacing:0.12em;text-transform:uppercase;white-space:nowrap;}
+.api-inp{flex:1;min-width:200px;height:24px;padding:0 8px;background:var(--s0);border:none;border-bottom:1px solid var(--ov);
+  font-size:10px;font-family:var(--mono);color:var(--tx);outline:none;}
+.api-inp:focus{border-color:var(--pu);}
+.key-st{font-size:9px;color:var(--up);}
+.thinker span{display:inline-block;width:4px;height:4px;background:var(--cy);margin-right:3px;animation:blink 1.2s infinite;}
+.thinker span:nth-child(2){animation-delay:.2s;}.thinker span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,100%{opacity:.2}50%{opacity:1}}
+
+/* CONTRIB BAR */
+.cbar{margin-bottom:6px;}
+.cbar-top{display:flex;justify-content:space-between;font-size:9px;margin-bottom:2px;}
+.cbar-name{color:var(--tx-3);text-transform:uppercase;letter-spacing:0.06em;font-size:8px;}
+.cbar-pct{color:var(--tx-2);font-family:var(--mono);font-weight:700;}
+.cbar-track{height:3px;background:var(--s3);overflow:hidden;}
+.cbar-fill{height:100%;transition:width 0.5s;}
+
+/* ATS HIGHLIGHT */
+.ats-hl{color:var(--cy);font-weight:700;}
+
+/* CASC TABLE */
+.casc-tbl{width:100%;border-collapse:collapse;font-size:10px;font-family:var(--mono);}
+.casc-tbl th{padding:4px 10px;text-align:right;font-size:8px;color:var(--cy);letter-spacing:0.1em;
+  text-transform:uppercase;border-bottom:1px solid var(--cy);background:var(--s2);font-weight:700;}
+.casc-tbl th:first-child{text-align:left;}
+.casc-tbl td{padding:4px 10px;text-align:right;color:#E2E2E8;font-family:var(--mono);}
+.casc-tbl td:first-child{text-align:left;color:var(--tx-3);font-size:9px;}
+.casc-tbl tr:nth-child(even) td{background:var(--s1);}
+.casc-tbl tr:hover td{background:var(--s4);}
+.casc-tbl .tr-sep td{background:var(--s2);color:var(--cy);font-weight:700;}
+.casc-tbl .tr-sep td:first-child{color:var(--cy);}
+.casc-ats td:first-child{color:var(--cy)!important;font-weight:700;}
+.casc-ats td{color:var(--cy)!important;}
+
+/* NOTEBAR */
+.notebar{position:fixed;bottom:36px;right:20px;width:280px;min-width:220px;max-width:600px;
+  background:var(--s1);border:1px solid var(--ov);z-index:9999;display:flex;flex-direction:column;
+  cursor:default;resize:both;overflow:auto;min-height:200px;}
+.notebar.collapsed{height:32px!important;min-height:32px!important;overflow:hidden;resize:none;}
+.notebar-hdr{background:var(--s2);padding:5px 10px;display:flex;align-items:center;
+  justify-content:space-between;cursor:move;flex-shrink:0;font-size:8px;color:var(--cy);
+  letter-spacing:0.12em;font-weight:700;text-transform:uppercase;height:32px;border-bottom:1px solid var(--ov);}
+.notebar-hdr-btns{display:flex;gap:3px;}
+.notebar-hdr-btns button{background:none;border:1px solid var(--ov);color:var(--tx-3);
+  font-size:9px;font-family:var(--mono);cursor:crosshair;padding:2px 5px;transition:all 0.1s;}
+.notebar-hdr-btns button:hover{border-color:var(--cy);color:var(--cy);}
+.notebar textarea{flex:1;width:100%;height:100%;border:none;outline:none;resize:none;background:var(--s0);
+  color:var(--tx-2);font-family:var(--mono);font-size:10px;line-height:1.6;padding:10px 12px;min-height:120px;box-sizing:border-box;}
+.notebar textarea::placeholder{color:var(--tx-4);}
+
+/* EXPORT PANEL */
+.export-panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--s1);
+  border:1px solid var(--ov);width:340px;z-index:9999;font-family:var(--mono);}
+.export-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9998;}
+.export-hdr{background:var(--s2);padding:8px 14px;border-bottom:1px solid var(--cy);
+  display:flex;justify-content:space-between;align-items:center;}
+.export-title{font-size:10px;color:var(--cy);font-weight:700;letter-spacing:0.15em;text-transform:uppercase;}
+.export-body{padding:12px;}
+.export-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;background:var(--s0);
+  border:none;border-bottom:1px solid var(--ov);color:var(--tx-2);font-size:10px;font-family:var(--mono);
+  cursor:crosshair;transition:all 0.1s;text-align:left;font-weight:500;}
+.export-btn:hover{background:var(--s4);color:var(--cy);}
+.export-btn .exp-icon{font-size:15px;width:22px;text-align:center;}
+.export-btn .exp-desc{font-size:8px;color:var(--tx-4);display:block;margin-top:1px;letter-spacing:0.06em;}
+
+/* DATE RANGE */
+.date-range-bar{background:var(--s2);border-bottom:1px solid var(--ov);padding:6px 16px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.date-range-label{font-size:8px;color:var(--cy);font-weight:700;letter-spacing:0.15em;text-transform:uppercase;white-space:nowrap;}
+.date-sep{font-size:9px;color:var(--tx-4);font-weight:700;}
+.date-inp{height:24px;padding:0 8px;background:var(--s0);border:none;border-bottom:1px solid var(--ov);
+  color:var(--tx);font-size:10px;font-family:var(--mono);outline:none;width:130px;cursor:pointer;}
+.date-inp:focus{border-color:var(--pu);color:var(--cy);}
+.date-period-tag{font-size:8px;color:var(--tx-4);background:var(--s0);padding:3px 8px;
+  border-bottom:1px solid var(--ov);letter-spacing:0.08em;font-weight:600;}
+#date-period-display{font-size:9px;color:var(--up);font-family:var(--mono);font-weight:700;letter-spacing:0.06em;}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.statusbar,.notebar,.export-panel,.export-overlay,.scanline,.micro-grid{display:none!important;}
+  .body-row{padding-left:0!important;}
+  .main{overflow:visible!important;}
+  .page{display:block!important;}
+  body{background:#fff!important;color:#000!important;}
+  .ccard,.ns-card,.lv-panel,.input-section{background:#fff!important;border:1px solid #ddd!important;}
+  .ccard-hdr,.ns-label,.panel-bar,.input-section-hdr{background:#f5f5f5!important;color:#000!important;}
+}
+/* Light mode label contrast */
+html.light .fl{color:#374151;}
+html.light .input-block-label{color:#374151;}
+html.light .ns-label{color:#374151;}
+html.light .sg-lbl{color:#374151;}
+html.light .dt th{color:#374151;}
+html.light .casc-tbl th{color:#374151;}
+html.light .ccard-hdr{color:#374151;}
+html.light .fa{background:rgba(0,119,170,0.07);color:#0055AA;font-weight:700;}
+html.light .fi{color:#111827;background:#FAFBFD;}
+/* Date range bar */
+.date-range-bar{background:var(--bg-2);border-bottom:1px solid var(--bdr-2);padding:6px 16px;
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.date-inp{height:24px;padding:0 8px;background:var(--bg);border:none;border-bottom:1px solid var(--bdr-2);
+  color:var(--tx);font-size:10px;font-family:var(--mono);outline:none;width:130px;cursor:pointer;color-scheme:dark;}
+html.light .date-inp{color-scheme:light;color:#111;}
+#date-period{font-size:9px;color:var(--up);font-family:var(--mono);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="scanline"></div>
+<div class="micro-grid"></div>
+<div class="shell">
+<!-- ══ TOPBAR ══ -->
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:0;">
+    <button class="hbg" id="hbg-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+      <span></span><span></span><span></span>
+    </button>
+    <span class="tb-brand" style="margin-right:10px;">DELTA</span>
+    <span style="color:var(--ov);font-size:14px;margin-right:10px;">|</span>
+    <span class="tb-fullname">DYNAMIC ENGINE FOR LEARNING, TESTING &amp; ANALYSIS</span>
+    <span style="color:var(--ov);font-size:10px;margin:0 8px;">·</span>
+    <span class="tb-tag">SYSTEM_SYNC: ACTIVE</span>
+    <span style="color:var(--ov);font-size:10px;margin:0 8px;">·</span>
+    <span style="font-size:9px;color:var(--tx-4);letter-spacing:0.1em;font-weight:600;">M0_MONTHLY</span>
+  </div>
+  <div class="tb-right">
+    <button class="tb-btn" onclick="openExport()" title="Export data">↓ EXPORT</button>
+    <button class="tb-btn" onclick="toggleNote()" title="Notebar">📝 NOTES</button>
+    <button class="tb-btn" onclick="toggleTheme()" id="theme-btn">◑ THEME</button>
+    <span style="color:var(--ov);font-size:12px;">|</span>
+    <span class="tb-status">SAVED:</span>
+    <span class="save-pip dirty" id="sdot"></span>
+    <span class="tb-time" id="clock">—</span>
+  </div>
+</header>
+
+<!-- ══ BODY ══ -->
+<div class="body-row">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar-el">
+    <div class="sb-brand-mini">
+      <span class="sb-logo">Δ</span>
+      <div style="display:flex;flex-direction:column;">
+        <span style="font-size:10px;font-weight:700;color:var(--cy);letter-spacing:0.12em;">DELTA</span>
+        <span class="sb-ver">V14.0 · M0</span>
+      </div>
+    </div>
+
+    <div style="padding:6px 0;border-bottom:1px solid var(--ov);flex-shrink:0;">
+      <div style="font-size:8px;color:var(--tx-4);letter-spacing:0.12em;text-transform:uppercase;padding:2px 14px 5px;font-weight:600;">NAVIGATION</div>
+      <button class="nav-item on" data-pg="inputs">
+        <span class="ni-icon">⌨</span>
+        <span>INPUTS</span>
+        <span class="nav-key">F1</span>
+      </button>
+      <button class="nav-item" data-pg="dashboard">
+        <span class="ni-icon">◈</span>
+        <span>DASHBOARD</span>
+        <span class="nav-key">F2</span>
+      </button>
+      <button class="nav-item" data-pg="simulator">
+        <span class="ni-icon">⚡</span>
+        <span>SIMULATOR</span>
+        <span class="nav-key">F3</span>
+      </button>
+      <button class="nav-item" data-pg="chat">
+        <span class="ni-icon">◎</span>
+        <span>ASK DELTA</span>
+        <span class="nav-key">F4</span>
+      </button>
+    </div>
+
+    <!-- Sessions -->
+    <div class="sb-sessions">
+      <div class="sb-sess-title">ANALYSES</div>
+      <div id="s-tabs"></div>
+      <button class="sess-new" onclick="newSess()">+ NEW ANALYSIS</button>
+    </div>
+
+    <!-- Calculator -->
+    <div style="border-top:1px solid var(--ov);flex-shrink:0;">
+      <div style="font-size:8px;color:var(--cy);letter-spacing:0.12em;font-weight:700;padding:5px 10px 3px;text-transform:uppercase;border-bottom:1px solid var(--ov);">CALCULATOR</div>
+      <div id="calc-display">0</div>
+      <div id="calc-expr"></div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);">
+        <button class="cbtn cbtn-fn" onclick="cBtn('AC')">AC</button>
+        <button class="cbtn cbtn-fn" onclick="cBtn('+/-')">±</button>
+        <button class="cbtn cbtn-fn" onclick="cBtn('%')">%</button>
+        <button class="cbtn cbtn-op" onclick="cBtn('/')">÷</button>
+        <button class="cbtn" onclick="cBtn('7')">7</button>
+        <button class="cbtn" onclick="cBtn('8')">8</button>
+        <button class="cbtn" onclick="cBtn('9')">9</button>
+        <button class="cbtn cbtn-op" onclick="cBtn('*')">×</button>
+        <button class="cbtn" onclick="cBtn('4')">4</button>
+        <button class="cbtn" onclick="cBtn('5')">5</button>
+        <button class="cbtn" onclick="cBtn('6')">6</button>
+        <button class="cbtn cbtn-op" onclick="cBtn('-')">−</button>
+        <button class="cbtn" onclick="cBtn('1')">1</button>
+        <button class="cbtn" onclick="cBtn('2')">2</button>
+        <button class="cbtn" onclick="cBtn('3')">3</button>
+        <button class="cbtn cbtn-op" onclick="cBtn('+')">+</button>
+        <button class="cbtn" style="grid-column:span 2" onclick="cBtn('0')">0</button>
+        <button class="cbtn" onclick="cBtn('.')">.</button>
+        <button class="cbtn cbtn-eq" onclick="cBtn('=')">=</button>
+      </div>
+    </div>
+
+    <div class="sb-footer" style="margin-top:auto;">
+      <div class="sb-version">JAR · ACTIVATION POD<br>M0 MONTHLY · v19.0<br>BROWSER STORAGE</div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div class="main" id="mn">
+    <div class="page on" id="page-inputs">
+      <div class="panel-bar"><span class="panel-title">MONTHLY INPUTS — M0 ACTUALS</span><span class="panel-sub">EDITABLE FIELDS BELOW · AUTO FIELDS CALCULATED</span></div>
+      <div class="date-range-bar">
+        <span style="font-size:8px;color:var(--acc);font-weight:700;letter-spacing:0.1em;">DATA PERIOD</span>
+        <input type="date" class="date-inp" id="data-date-from" onchange="updateDatePeriod()"/>
+        <span style="font-size:9px;color:var(--tx-4);">→</span>
+        <input type="date" class="date-inp" id="data-date-to" onchange="updateDatePeriod()"/>
+        <span style="font-size:8px;color:var(--tx-4);letter-spacing:0.08em;">DURATION:</span>
+        <span id="date-period">— SELECT RANGE —</span>
+      </div>
+      <div class="date-range-bar">
+        <span class="date-range-label">📅 DATA PERIOD</span>
+        <input type="date" class="date-inp fi" id="data-date-from" title="Period start date" onchange="updateDateDisplay()"/>
+        <span class="date-sep">→</span>
+        <input type="date" class="date-inp fi" id="data-date-to" title="Period end date" onchange="updateDateDisplay()"/>
+        <span class="date-period-tag">DURATION:</span>
+        <span id="date-period-display">— SELECT RANGE —</span>
+      </div>
+
+
+      <!-- CORE -->
+      <div class="input-section">
+        <div class="input-section-hdr">
+          <div class="itype-bar" style="background:var(--tx-3)"></div>
+          <span class="itype-name" style="color:var(--tx-2)">CORE</span>
+          <span class="itype-desc">Platform-level inputs</span>
+        </div>
+        <div class="input-grid">
+          <div class="g3"><div class="fg"><label class="fl">NFA USERS</label><input class="fi" type="number" id="nfa" value="100000" placeholder="e.g. 100000"/></div></div>
+          <div class="auto-row">
+            <div class="auto-row-label">AUTO-CALCULATED</div>
+            <div class="g3">
+              <div class="fg"><label class="fl">TOTAL M0 TXNS</label><input class="fa" id="c_total_txns" readonly/></div>
+              <div class="fg"><label class="fl">TOTAL GMV (₹)</label><input class="fa" id="c_total_gmv" readonly/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DS -->
+      <div class="input-section">
+        <div class="input-section-hdr">
+          <div class="itype-bar" style="background:var(--c-ds)"></div>
+          <span class="itype-name" style="color:var(--c-ds)">DAILY SAVINGS (DS)</span>
+          <span class="itype-desc">Split derived from Total Users × Update Rate 30D</span>
+        </div>
+        <div class="input-grid">
+          <div class="g4">
+            <div class="fg"><label class="fl">TOTAL DS USERS</label><input class="fi" type="number" id="ds_total_u" value="3911574" placeholder="3911574"/></div>
+            <div class="fg"><label class="fl">M0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur30" value="7.2" step="0.1" placeholder="7.2"/></div>
+            <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_ft_ats" value="55" step="0.5" placeholder="55"/></div></div>
+            <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ds_act" value="30" step="0.1" placeholder="30.0"/></div>
+          </div>
+
+          <!-- Hidden computed inputs — read by all downstream JS as g('ds_upd_u') / g('ds_nu_u') -->
+          <input type="hidden" id="ds_upd_u" value="281633"/>
+          <input type="hidden" id="ds_nu_u" value="3629941"/>
+
+          <div class="input-block">
+            <div class="input-block-label">UPDATERS — auto-computed from Total × Update Rate 30D</div>
+            <div class="g4">
+              <div class="fg"><label class="fl">UPDATER USERS (auto)</label><input class="fa" id="ds_upd_u_disp" readonly title="= Total DS Users × Update Rate 30D%"/></div>
+              <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ds_upd_freq" value="12.98" step="0.01" placeholder="12.98"/></div>
+              <div class="fg"><label class="fl">ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_upd_ats" value="91.85" step="0.01" placeholder="91.85"/></div></div>
+            </div>
+            <div style="font-size:9px;color:var(--tx-4);margin-top:5px;font-family:var(--mono)">Formula: Updater Users = Total DS Users × Update Rate 30D%</div>
+          </div>
+          <div class="input-block">
+            <div class="input-block-label">NON-UPDATERS — auto-computed remainder</div>
+            <div class="g4">
+              <div class="fg"><label class="fl">NON-UPD USERS (auto)</label><input class="fa" id="ds_nu_u_disp" readonly title="= Total DS Users − Updater Users"/></div>
+              <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ds_nu_freq" value="19.48" step="0.01" placeholder="19.48"/></div>
+              <div class="fg"><label class="fl">ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_nu_ats" value="58.56" step="0.01" placeholder="58.56"/></div></div>
+            </div>
+            <div style="font-size:9px;color:var(--tx-4);margin-top:5px;font-family:var(--mono)">Formula: Non-Updater Users = Total DS Users − Updater Users</div>
+          </div>
+          <div class="input-block" style="border-color:rgba(0,200,232,0.2);background:rgba(0,200,232,0.03)">
+            <div class="input-block-label" style="color:var(--acc)">D0 / W0 / M0 UPDATE RATE FUNNEL</div>
+            <div class="g3">
+              <div class="fg"><label class="fl">D0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur1" value="2.1" step="0.1" placeholder="2.1"/></div>
+              <div class="fg"><label class="fl">W0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur7" value="5.3" step="0.1" placeholder="5.3"/></div>
+            </div>
+          </div>
+          <div class="auto-row">
+            <div class="auto-row-label">AUTO-CALCULATED</div>
+            <div class="g5">
+              <div class="fg"><label class="fl">TOTAL USERS</label><input class="fa" id="ds_users" readonly/></div>
+              <div class="fg"><label class="fl">REPEAT TXNS</label><input class="fa" id="ds_repeat_txns" readonly title="Updater Txns + Non-Upd Txns (excl. 1st transactions)"/></div>
+              <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ds_1txn" readonly title="NFA × Activation Rate %"/></div>
+              <div class="fg"><label class="fl">TOTAL M0 TXNS</label><input class="fa" id="ds_txns" readonly title="Repeat Txns + 1st Transactions"/></div>
+              <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ds_txn_c" readonly/></div>
+              <div class="fg"><label class="fl">REPEAT FREQ</label><input class="fa" id="ds_freq" readonly title="Repeat Txns / Total DS Users (excl. 1st txns)"/></div>
+              <div class="fg"><label class="fl">M0_ATS (₹)</label><input class="fa" id="ds_m0_ats" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ds_ats_cn" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ds_ats_cp" readonly/></div>
+              <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ds_gmv" readonly/></div>
+              <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ds_gmv_c" readonly/></div>
+              <div class="fg"><label class="fl">UPDATER M0 TXNS</label><input class="fa" id="ds_upd_txns" readonly/></div>
+              <div class="fg"><label class="fl">UPDATER GMV (₹)</label><input class="fa" id="ds_upd_gmv" readonly/></div>
+              <div class="fg"><label class="fl">NON-UPD M0 TXNS</label><input class="fa" id="ds_nu_txns" readonly/></div>
+              <div class="fg"><label class="fl">NON-UPD GMV (₹)</label><input class="fa" id="ds_nu_gmv" readonly/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MANUAL -->
+      <div class="input-section">
+        <div class="input-section-hdr">
+          <div class="itype-bar" style="background:var(--c-ms)"></div>
+          <span class="itype-name" style="color:var(--c-ms)">MANUAL SAVINGS (MS)</span>
+        </div>
+        <div class="input-grid">
+          <div class="g5">
+            <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="ms_u" value="1200000" placeholder="1200000"/></div>
+            <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ms_freq" value="2.0" step="0.01" placeholder="2.0"/></div>
+            <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ms_ft_ats" value="100" placeholder="100"/></div></div>
+            <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ms_m0_ats" value="120" step="1" placeholder="120"/></div></div>
+            <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ms_act" value="24" step="0.1" placeholder="24.0"/></div>
+          </div>
+          <div class="auto-row">
+            <div class="auto-row-label">AUTO-CALCULATED</div>
+            <div class="g5">
+              <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="ms_txns" readonly/></div>
+              <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ms_txn_c" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ms_ats_cn" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ms_ats_cp" readonly/></div>
+              <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ms_gmv" readonly/></div>
+              <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ms_gmv_c" readonly/></div>
+              <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ms_1txn" readonly/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- WEEKLY -->
+      <div class="input-section">
+        <div class="input-section-hdr">
+          <div class="itype-bar" style="background:var(--c-ws)"></div>
+          <span class="itype-name" style="color:var(--c-ws)">WEEKLY SAVINGS (WS)</span>
+        </div>
+        <div class="input-grid">
+          <div class="g5">
+            <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="ws_u" value="500000" placeholder="500000"/></div>
+            <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ws_freq" value="4.0" step="0.01" placeholder="4.0"/></div>
+            <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ws_ft_ats" value="180" placeholder="180"/></div></div>
+            <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ws_m0_ats" value="200" step="1" placeholder="200"/></div></div>
+            <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ws_act" value="10" step="0.1" placeholder="10.0"/></div>
+          </div>
+          <div class="auto-row">
+            <div class="auto-row-label">AUTO-CALCULATED</div>
+            <div class="g5">
+              <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="ws_txns" readonly/></div>
+              <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ws_txn_c" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ws_ats_cn" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ws_ats_cp" readonly/></div>
+              <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ws_gmv" readonly/></div>
+              <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ws_gmv_c" readonly/></div>
+              <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ws_1txn" readonly/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MONTHLY -->
+      <div class="input-section">
+        <div class="input-section-hdr">
+          <div class="itype-bar" style="background:var(--c-mth)"></div>
+          <span class="itype-name" style="color:var(--c-mth)">MONTHLY SAVINGS (MTH)</span>
+        </div>
+        <div class="input-grid">
+          <div class="g5">
+            <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="mth_u" value="300000" placeholder="300000"/></div>
+            <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="mth_freq" value="1.0" step="0.01" placeholder="1.0"/></div>
+            <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="mth_ft_ats" value="450" placeholder="450"/></div></div>
+            <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="mth_m0_ats" value="500" step="5" placeholder="500"/></div></div>
+            <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="mth_act" value="6" step="0.1" placeholder="6.0"/></div>
+          </div>
+          <div class="auto-row">
+            <div class="auto-row-label">AUTO-CALCULATED</div>
+            <div class="g5">
+              <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="mth_txns" readonly/></div>
+              <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="mth_txn_c" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="mth_ats_cn" readonly/></div>
+              <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="mth_ats_cp" readonly/></div>
+              <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="mth_gmv" readonly/></div>
+              <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="mth_gmv_c" readonly/></div>
+              <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="mth_1txn" readonly/></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div class="page" id="page-dashboard">
+      <div class="panel-bar"><span class="panel-title">DASHBOARD — M0 BREAKDOWN</span><span class="panel-sub">ALL 4 SAVINGS TYPES · LIVE</span></div>
+      <div class="panel-body-tight">
+
+        <div class="ns-grid">
+          <div class="ns-card c-amber"><div class="ns-label">TOTAL GMV</div><div class="ns-value" id="d-gmv">—</div></div>
+          <div class="ns-card c-cyan"><div class="ns-label">OVERALL <span class="ats-hl">ATS</span></div><div class="ns-value" id="d-ats">—</div></div>
+          <div class="ns-card c-green"><div class="ns-label">TOTAL 1ST TRANSACTIONS</div><div class="ns-value" id="d-1txn">—</div></div>
+        </div>
+
+        <div style="margin-top:10px;overflow-x:auto;border:1px solid var(--bdr-2);">
+          <table class="dt"><thead><tr>
+            <th>METRIC</th>
+            <th class="c-ds">DAILY SAVINGS</th>
+            <th class="c-ms">MANUAL</th>
+            <th class="c-ws">WEEKLY</th>
+            <th class="c-mth">MONTHLY</th>
+            <th>TOTAL</th>
+          </tr></thead><tbody id="dt-body"></tbody></table>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:10px;">
+          <div class="ccard"><div class="ccard-hdr">GMV CONTRIBUTION %</div><div class="ccard-body" id="gmv-cbars"></div></div>
+          <div class="ccard"><div class="ccard-hdr">ATS CONTRIBUTION (₹)</div><div class="ccard-body" id="ats-cbars"></div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:1px;">
+          <div class="ccard"><div class="ccard-hdr">GMV BY TYPE</div><div class="ccard-body" style="height:180px"><canvas id="ch-gmv"></canvas></div></div>
+          <div class="ccard"><div class="ccard-hdr">ATS CONTRIBUTION (₹) — STACKED</div><div class="ccard-body" style="height:180px"><canvas id="ch-ats"></canvas></div></div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:1px;">
+          <div class="ccard">
+            <div class="ccard-hdr">1ST TRANSACTIONS BY TYPE — GROUPED</div>
+            <div class="ccard-body" style="height:170px"><canvas id="ch-1txn"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-hdr">DS UPDATE RATE FUNNEL (D0/W0/M0)</div>
+            <div class="ccard-body" style="height:170px"><canvas id="ch-dsur"></canvas></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;margin-top:1px;">
+          <div class="ccard">
+            <div class="ccard-hdr">ATS CONTRIBUTION (%)</div>
+            <div class="ccard-body" style="height:160px"><canvas id="ch-ats-pie"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-hdr">GMV CONTRIBUTION (%)</div>
+            <div class="ccard-body" style="height:160px"><canvas id="ch-gmv-pie"></canvas></div>
+          </div>
+          <div class="ccard">
+            <div class="ccard-hdr">TOTAL USERS SPLIT</div>
+            <div class="ccard-body" style="height:160px"><canvas id="ch-users-pie"></canvas></div>
+          </div>
+        </div>
+
+        <!-- DS Updaters vs Non-Updaters — card comparison + stacked bar -->
+        <div style="margin-top:1px;">
+          <div class="ccard">
+            <div class="ccard-hdr">DS — UPDATERS vs NON-UPDATERS</div>
+            <div class="ccard-body" style="padding:10px 12px">
+              <!-- Top: metric comparison cards -->
+              <div id="ds-split-cards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;"></div>
+              <!-- Bottom: stacked 100% bar showing split -->
+              <div style="height:120px"><canvas id="ch-dssplit"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SIMULATOR ── -->
+    <div class="page" id="page-simulator">
+      <div class="panel-bar"><span class="panel-title">SIMULATOR — LEVER ANALYSIS</span><span class="panel-sub">ALL 3 NORTH STARS UPDATE SIMULTANEOUSLY</span></div>
+      <div class="panel-body-tight">
+
+        <div class="ns-grid">
+          <div class="ns-card c-amber"><div class="ns-label">GMV</div><div class="ns-value" id="s-gmv-v">—</div><div class="ns-delta" id="s-gmv-d"></div><div class="ns-base" id="s-gmv-b"></div></div>
+          <div class="ns-card c-cyan"><div class="ns-label">OVERALL <span class="ats-hl">ATS</span></div><div class="ns-value" id="s-ats-v">—</div><div class="ns-delta" id="s-ats-d"></div><div class="ns-base" id="s-ats-b"></div></div>
+          <div class="ns-card c-green"><div class="ns-label">TOTAL 1ST TXNS</div><div class="ns-value" id="s-nfa-v">—</div><div class="ns-delta" id="s-nfa-d"></div><div class="ns-base" id="s-nfa-b"></div></div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <div class="ccard"><div class="ccard-hdr">SIMULATED VS ACTUAL — GMV BY TYPE</div><div class="ccard-body" style="height:150px"><canvas id="ch-sim"></canvas></div></div>
+        </div>
+
+        <div class="tabbar" id="sim-tabs" style="margin-top:8px;">
+          <button class="tabbtn on" data-st="ds">DS</button>
+          <button class="tabbtn" data-st="ms">MANUAL</button>
+          <button class="tabbtn" data-st="ws">WEEKLY</button>
+          <button class="tabbtn" data-st="mth">MONTHLY</button>
+          <button class="tabbtn" data-st="core">CORE &amp; TARGETS</button>
+        </div>
+        <div id="sim-levers"></div>
+
+        <!-- STATIC reverse target boxes — always in DOM, shown only on core tab -->
+        <div id="rt-static" style="display:none;margin-top:1px;">
+          <div class="lv-panel">
+            <div class="lv-panel-hdr"><div class="dot" style="background:var(--c-ds)"></div><span class="ttl">REVERSE TARGET — GMV</span></div>
+            <div class="lv-panel-body">
+              <div class="rt-box">
+                <div class="rt-label">SET TARGET GMV</div>
+                <div class="rt-row"><label>TARGET GMV (₹)</label>
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:10px;color:var(--tx-3)">₹</span>
+                    <input class="rt-inp" type="number" id="rt-gmv" placeholder="e.g. 6000000000" oninput="updateRTResults()"/>
+                  </div>
+                </div>
+                <div id="rt-gmv-results"></div>
+              </div>
+            </div>
+          </div>
+          <div class="lv-panel">
+            <div class="lv-panel-hdr"><div class="dot" style="background:var(--c-ms)"></div><span class="ttl">REVERSE TARGET — ATS</span></div>
+            <div class="lv-panel-body">
+              <div class="rt-box">
+                <div class="rt-label">SET TARGET ATS</div>
+                <div class="rt-row"><label>TARGET ATS (₹)</label>
+                  <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                    <span style="font-size:10px;color:var(--tx-3)">₹</span>
+                    <input class="rt-inp" type="number" id="rt-ats" placeholder="e.g. 75.00" step="0.5" oninput="updateRTResults()"/>
+                  </div>
+                </div>
+                <div id="rt-ats-results"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="sim-cascade" style="margin-top:8px;"></div>
+        <button class="btn" style="margin-top:10px" onclick="resetSim()">↺ RESET ALL TO ACTUALS</button>
+      </div>
+    </div>
+
+    <!-- ── CHAT ── -->
+    <div class="page" id="page-chat">
+      <div class="panel-bar"><span class="panel-title">ASK DELTA — AI ANALYSIS ENGINE</span><span class="panel-sub">POWERED BY CLAUDE · KNOWS ALL M0 ACTUALS</span></div>
+      <div class="api-strip">
+        <span class="api-lbl">ANTHROPIC API KEY</span>
+        <input class="api-inp" type="password" id="api-key" placeholder="sk-ant-api03-..." autocomplete="off"/>
+        <button class="btn" onclick="saveKey()">SAVE KEY</button>
+        <span class="key-st" id="key-st"></span>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="cmsg"><div class="cbub ai">DELTA ANALYSIS ENGINE ONLINE.
+Enter Anthropic API key above to activate.
+
+SAMPLE QUERIES:
+&gt; Which type contributes most to ATS?
+&gt; If DS activation rises 5pp, GMV impact?
+&gt; How to get overall ATS to ₹70?
+&gt; Which lever has highest leverage on GMV?</div></div>
+        </div>
+        <div class="chat-bar">
+          <input class="cinput" type="text" id="cinput" placeholder="&gt; ENTER QUERY..." onkeydown="if(event.key==='Enter')sendChat()"/>
+          <button class="btn btn-primary" id="s-btn" onclick="sendChat()">SEND</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  </div><!-- /main -->
+</div><!-- /body-row -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <div class="status-left">
+    <div class="status-item"><div class="status-dot live"></div><span style="color:var(--up);font-weight:700;letter-spacing:0.1em;">SYS_HEALTH: OPTIMAL</span></div>
+    <div class="status-item" style="color:var(--ov);">|</div>
+    <div class="status-item"><span>FORMULA_VERIFIED ✓</span></div>
+    <div class="status-item"><span>JAR · ACTIVATION POD · M0 MONTHLY</span></div>
+  </div>
+  <div style="display:flex;gap:16px;">
+    <span>STORAGE: BROWSER_LOCAL</span>
+    <span id="status-sess">SESSION: —</span>
+    <span style="color:var(--pu);font-weight:700;">V_19.0</span>
+  </div>
+</div>
+
+</div><!-- /shell -->
+
+
+
+
+
+</div><!-- /shell -->
+
+<!-- FLOATING NOTEBAR -->
+<div class="notebar" id="notebar" style="height:260px;display:flex;">
+  <div class="notebar-hdr" id="notebar-hdr">
+    <span>📝 NOTES</span>
+    <div class="notebar-hdr-btns">
+      <button onclick="exportNote()" title="Copy notes">⎘</button>
+      <button onclick="clearNote()" title="Clear">⌫</button>
+      <button id="notebar-toggle" onclick="collapseNote()" title="Collapse">−</button>
+      <button onclick="toggleNote()" title="Close" style="color:#FFB4AB;border-color:#FFB4AB;">×</button>
+    </div>
+  </div>
+  <div class="notebar-body" style="display:flex;flex:1;">
+    <textarea id="notebar-ta" placeholder="Write analysis notes here...&#10;&#10;Drag header to move. Type freely."></textarea>
+  </div>
+</div>
+
+<!-- EXPORT OVERLAY -->
+<div id="export-overlay" class="export-overlay" style="display:none" onclick="closeExport()"></div>
+<div id="export-panel" class="export-panel" style="display:none">
+  <div class="export-hdr">
+    <span class="export-title">⬇ EXPORT_DATA</span>
+    <button onclick="closeExport()" style="background:none;border:1px solid var(--ov);color:var(--tx-3);cursor:crosshair;font-size:12px;padding:2px 8px;font-family:var(--mono);">×</button>
+  </div>
+  <div class="export-body">
+    <div style="font-size:8px;color:var(--tx-4);letter-spacing:0.1em;margin-bottom:10px;text-transform:uppercase;">SELECT FORMAT</div>
+    <button class="export-btn" onclick="exportCSV()">
+      <span class="exp-icon">📄</span>
+      <div><div style="font-weight:700;letter-spacing:0.06em;">CSV — COMMA SEPARATED</div><span class="exp-desc">OPEN IN EXCEL · GOOGLE SHEETS · NUMBERS</span></div>
+    </button>
+    <button class="export-btn" onclick="exportXLSX()">
+      <span class="exp-icon">📊</span>
+      <div><div style="font-weight:700;letter-spacing:0.06em;">XLSX — EXCEL WORKBOOK</div><span class="exp-desc">NATIVE EXCEL FORMAT WITH STYLED HEADERS</span></div>
+    </button>
+    <button class="export-btn" onclick="exportPDF()">
+      <span class="exp-icon">🖨</span>
+      <div><div style="font-weight:700;letter-spacing:0.06em;">PDF — PRINT / SAVE</div><span class="exp-desc">USES BROWSER PRINT DIALOG</span></div>
+    </button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const g=id=>parseFloat(el(id)?.value)||0;
+const set=(id,v)=>{const e=el(id);if(e)e.value=v;};
+
+const DS='#3CD7FF',MS='#FFB787',WS='#3CE36A',MTH='#FFB4AB';
+const POS='#3CE36A',NEG='#FFB4AB';
+const MN="'Space Grotesk','JetBrains Mono','Roboto Mono',monospace";
+
+const fC=n=>{if(!isFinite(n)||isNaN(n))return'—';const a=Math.abs(n);if(a>=1e7)return'₹'+(n/1e7).toFixed(2)+' Cr';if(a>=1e5)return'₹'+(n/1e5).toFixed(2)+' L';return'₹'+Math.round(n).toLocaleString('en-IN');};
+const fN=n=>(!isFinite(n)||isNaN(n))?'—':Math.round(n).toLocaleString('en-IN');
+const f2=n=>(!isFinite(n)||isNaN(n))?'—':n.toFixed(2);
+const pct=n=>(!isFinite(n)||isNaN(n))?'—':(n*100).toFixed(1)+'%';
+const dc=d=>d>0.0001?POS:d<-0.0001?NEG:'#888888';
+
+/* ── Clock ── */
+function tick(){const n=new Date();el('clock').textContent=n.toLocaleTimeString('en-IN',{hour12:false})+' IST';}
+tick();setInterval(tick,1000);
+
+/* ── Date range ── */
+function updateDateDisplay(){
+  const from=el('data-date-from')?.value;
+  const to=el('data-date-to')?.value;
+  const disp=el('date-period-display');
+  if(!disp)return;
+  if(from&&to){
+    const d1=new Date(from),d2=new Date(to);
+    const days=Math.round((d2-d1)/(1000*60*60*24));
+    if(days<0){disp.textContent='⚠ INVALID RANGE';disp.style.color='var(--dn)';return;}
+    const months=(days/30.44).toFixed(1);
+    disp.textContent=days+' DAYS ('+months+' MONTHS)';
+    disp.style.color='var(--up)';
+  }else if(from||to){
+    disp.textContent='— SET BOTH DATES —';
+    disp.style.color='var(--tx-4)';
+  }else{
+    disp.textContent='— SELECT RANGE —';
+    disp.style.color='var(--tx-4)';
+  }
+}
+/* Set sensible default date range (current month) */
+(function(){
+  const now=new Date();
+  const y=now.getFullYear(),m=now.getMonth();
+  const from=new Date(y,m,1).toISOString().split('T')[0];
+  const to=new Date(y,m+1,0).toISOString().split('T')[0];
+  setTimeout(()=>{
+    if(el('data-date-from'))el('data-date-from').value=from;
+    if(el('data-date-to'))el('data-date-to').value=to;
+    updateDateDisplay();
+  },100);
+})();
+
+
+/* ── Sessions (fixed) ── */
+const SK='delta_v8',AK='delta_ak';
+let sessions=[],active=null;
+const EDS=['nfa','ds_ft_ats','ds_act','ds_total_u','ds_upd_freq','ds_upd_ats','ds_ur1','ds_ur7','ds_ur30','ds_nu_freq','ds_nu_ats','ms_u','ms_freq','ms_ft_ats','ms_m0_ats','ms_act','ws_u','ws_freq','ws_ft_ats','ws_m0_ats','ws_act','mth_u','mth_freq','mth_ft_ats','mth_m0_ats','mth_act'];
+const DEF={nfa:100000,ds_ft_ats:55,ds_act:30,ds_total_u:3911574,ds_upd_freq:12.98,ds_upd_ats:91.85,ds_ur1:2.1,ds_ur7:5.3,ds_ur30:7.2,ds_nu_freq:19.48,ds_nu_ats:58.56,ms_u:1200000,ms_freq:2,ms_ft_ats:100,ms_m0_ats:120,ms_act:24,ws_u:500000,ws_freq:4,ws_ft_ats:180,ws_m0_ats:200,ws_act:10,mth_u:300000,mth_freq:1,mth_ft_ats:450,mth_m0_ats:500,mth_act:6};
+
+function mkSess(name){return{id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:name||('ANALYSIS-'+(sessions.length+1).toString().padStart(2,'0')),data:Object.assign({},DEF)};}
+function persist(){try{localStorage.setItem(SK,JSON.stringify(sessions));}catch(e){}el('sdot')?.classList.remove('dirty');}
+function saveSession(id){const s=sessions.find(x=>x.id===id);if(!s)return;EDS.forEach(k=>{s.data[k]=parseFloat(el(k)?.value)||0;});}
+function loadSessions(){try{const r=localStorage.getItem(SK);if(r)sessions=JSON.parse(r);}catch(e){sessions=[];}if(!sessions.length)sessions=[mkSess()];}
+function loadFields(sess){EDS.forEach(k=>{const e=el(k);if(e)e.value=sess.data[k]??DEF[k]??0;});computeDsSplit();}
+
+function switchSess(id){
+  if(active)saveSession(active.id);
+  const next=sessions.find(s=>s.id===id);if(!next)return;
+  active=next;loadFields(active);calcAll();renderDerived();renderTabs();
+  if(el('status-sess'))el('status-sess').textContent='SESSION: '+active.name;
+}
+function newSess(){if(active)saveSession(active.id);persist();const s=mkSess();sessions.push(s);active=s;loadFields(active);calcAll();renderDerived();renderTabs();}
+function delSess(id){if(sessions.length<=1)return;if(active?.id===id){const idx=sessions.findIndex(s=>s.id===id);sessions=sessions.filter(s=>s.id!==id);active=sessions[Math.max(0,idx-1)];loadFields(active);calcAll();renderDerived();}else{sessions=sessions.filter(s=>s.id!==id);}persist();renderTabs();}
+
+function renderTabs(){
+  el('s-tabs').innerHTML=sessions.map(s=>`<div class="sess-tab${s.id===active?.id?' on':''}" onclick="switchSess('${s.id}')"><span>${s.name}</span><button class="sess-x" onclick="event.stopPropagation();delSess('${s.id}')">×</button></div>`).join('');
+}
+
+/* ── DS Split computation: ds_upd_u + ds_nu_u derived from ds_total_u × ds_ur30 ── */
+function computeDsSplit(){
+  const total=g('ds_total_u');
+  const rate=g('ds_ur30');
+  const updU=Math.round(total*rate/100);
+  const nuU=total-updU;
+  /* Update the hidden inputs so g('ds_upd_u') / g('ds_nu_u') work everywhere */
+  set('ds_upd_u', updU);
+  set('ds_nu_u',  nuU);
+  /* Update the display-only auto fields */
+  const dispUpd=document.getElementById('ds_upd_u_disp');
+  const dispNu=document.getElementById('ds_nu_u_disp');
+  if(dispUpd) dispUpd.value=fN(updU)+' ('+rate.toFixed(1)+'% of '+fN(total)+')';
+  if(dispNu)  dispNu.value=fN(nuU)+' ('+(100-rate).toFixed(1)+'% of '+fN(total)+')';
+}
+
+function onInput(){
+  computeDsSplit();
+  calcAll();renderDerived();
+  if(active){saveSession(active.id);persist();}
+  const d=el('sdot');if(d){d.classList.add('dirty');setTimeout(()=>d.classList.remove('dirty'),800);}
+}
+
+/* ── Calculations (verified) ── */
+let C={};
+function calcAll(){
+  const du=g('ds_upd_u')*g('ds_upd_freq'),dnu=g('ds_nu_u')*g('ds_nu_freq');
+  const du_g=du*g('ds_upd_ats'),dnu_g=dnu*g('ds_nu_ats');
+  const ds_t=du+dnu,ds_g=du_g+dnu_g,ds_a=ds_t>0?ds_g/ds_t:0;
+  const ds_u=g('ds_upd_u')+g('ds_nu_u'),ds_fa=ds_u>0?ds_t/ds_u:0;
+  const ms_t=g('ms_u')*g('ms_freq'),ms_g=ms_t*g('ms_m0_ats');
+  const ws_t=g('ws_u')*g('ws_freq'),ws_g=ws_t*g('ws_m0_ats');
+  const mth_t=g('mth_u')*g('mth_freq'),mth_g=mth_t*g('mth_m0_ats');
+  const T=ds_t+ms_t+ws_t+mth_t,G=ds_g+ms_g+ws_g+mth_g,A=T>0?G/T:0;
+  const tc=x=>T>0?x/T:0;
+  const ds_tc=tc(ds_t),ms_tc=tc(ms_t),ws_tc=tc(ws_t),mth_tc=tc(mth_t);
+  /* ATS contribution: tc x ats — sum = A */
+  const ds_acn=ds_tc*ds_a,ms_acn=ms_tc*g('ms_m0_ats'),ws_acn=ws_tc*g('ws_m0_ats'),mth_acn=mth_tc*g('mth_m0_ats');
+  const nfa=g('nfa');
+  C={nfa,T,G,A,
+    ds:{t:ds_t,g:ds_g,a:ds_a,fa:ds_fa,u:ds_u,tc:ds_tc,acn:ds_acn,acp:A>0?ds_acn/A:0,gc:G>0?ds_g/G:0,upd_t:du,upd_g:du_g,nu_t:dnu,nu_g:dnu_g,o1:nfa*g('ds_act')/100},
+    ms:{t:ms_t,g:ms_g,a:g('ms_m0_ats'),tc:ms_tc,acn:ms_acn,acp:A>0?ms_acn/A:0,gc:G>0?ms_g/G:0,o1:nfa*g('ms_act')/100},
+    ws:{t:ws_t,g:ws_g,a:g('ws_m0_ats'),tc:ws_tc,acn:ws_acn,acp:A>0?ws_acn/A:0,gc:G>0?ws_g/G:0,o1:nfa*g('ws_act')/100},
+    mth:{t:mth_t,g:mth_g,a:g('mth_m0_ats'),tc:mth_tc,acn:mth_acn,acp:A>0?mth_acn/A:0,gc:G>0?mth_g/G:0,o1:nfa*g('mth_act')/100},
+    o1:nfa*(g('ds_act')+g('ms_act')+g('ws_act')+g('mth_act'))/100};
+}
+function renderDerived(){
+  computeDsSplit();
+  set('c_total_txns',Math.round(C.T));set('c_total_gmv',Math.round(C.G));
+  set('ds_users',Math.round(C.ds.u));
+  set('ds_repeat_txns',Math.round(C.ds.t));  /* repeat txns = total DS txns */
+  set('ds_txns',Math.round(C.ds.t));
+  set('ds_txn_c',(C.ds.tc*100).toFixed(2));
+  set('ds_freq',C.ds.fa.toFixed(2));
+  set('ds_m0_ats',C.ds.a.toFixed(2));
+  set('ds_ats_cn',C.ds.acn.toFixed(2));
+  set('ds_ats_cp',(C.ds.acp*100).toFixed(2));
+  set('ds_gmv',Math.round(C.ds.g));
+  set('ds_gmv_c',(C.ds.gc*100).toFixed(2));
+  set('ds_1txn',Math.round(C.ds.o1));
+  set('ds_upd_txns',Math.round(C.ds.upd_t));set('ds_upd_gmv',Math.round(C.ds.upd_g));set('ds_nu_txns',Math.round(C.ds.nu_t));set('ds_nu_gmv',Math.round(C.ds.nu_g));
+  set('ms_txns',Math.round(C.ms.t));set('ms_txn_c',(C.ms.tc*100).toFixed(2));set('ms_ats_cn',C.ms.acn.toFixed(2));set('ms_ats_cp',(C.ms.acp*100).toFixed(2));set('ms_gmv',Math.round(C.ms.g));set('ms_gmv_c',(C.ms.gc*100).toFixed(2));set('ms_1txn',Math.round(C.ms.o1));
+  set('ws_txns',Math.round(C.ws.t));set('ws_txn_c',(C.ws.tc*100).toFixed(2));set('ws_ats_cn',C.ws.acn.toFixed(2));set('ws_ats_cp',(C.ws.acp*100).toFixed(2));set('ws_gmv',Math.round(C.ws.g));set('ws_gmv_c',(C.ws.gc*100).toFixed(2));set('ws_1txn',Math.round(C.ws.o1));
+  set('mth_txns',Math.round(C.mth.t));set('mth_txn_c',(C.mth.tc*100).toFixed(2));set('mth_ats_cn',C.mth.acn.toFixed(2));set('mth_ats_cp',(C.mth.acp*100).toFixed(2));set('mth_gmv',Math.round(C.mth.g));set('mth_gmv_c',(C.mth.gc*100).toFixed(2));set('mth_1txn',Math.round(C.mth.o1));
+}
+
+/* ── Charts ── */
+const charts={};
+function mkc(id,cfg){if(charts[id])charts[id].destroy();const ctx=el(id)?.getContext('2d');if(!ctx)return;charts[id]=new Chart(ctx,cfg);}
+const TT={backgroundColor:'#0E0E0E',borderColor:'#484848',borderWidth:1,titleColor:'#3CD7FF',bodyColor:'#CCCCCC',padding:8,cornerRadius:0,titleFont:{family:MN,size:10},bodyFont:{family:MN,size:10}};
+const isLM=()=>document.documentElement.classList.contains('light');
+const AX=(cb)=>({grid:{color:isLM()?'rgba(0,0,0,0.06)':'rgba(72,72,72,0.2)'},ticks:{color:isLM()?'#4A5568':'#484848',font:{size:9,family:MN},...(cb?{callback:cb}:{})}});
+const LEG={display:true,labels:{color:'#666',font:{size:9,family:MN},boxWidth:8,padding:8}};
+
+function updateDashboard(){
+  calcAll();
+  el('d-gmv').textContent=fC(C.G);el('d-ats').textContent='₹'+f2(C.A);el('d-1txn').textContent=fN(C.o1);
+
+  const rows=[
+    {l:'NFA USERS',ds:fN(g('nfa')),ms:fN(g('nfa')),ws:fN(g('nfa')),mth:fN(g('nfa')),tot:fN(g('nfa'))},
+    {l:'TOTAL USERS',ds:fN(C.ds.u),ms:fN(g('ms_u')),ws:fN(g('ws_u')),mth:fN(g('mth_u')),tot:fN(C.ds.u+g('ms_u')+g('ws_u')+g('mth_u'))},
+    {l:'TOTAL M0 TXNS',ds:fN(C.ds.t),ms:fN(C.ms.t),ws:fN(C.ws.t),mth:fN(C.mth.t),tot:fN(C.T)},
+    {l:'TXN CONTRIBUTION %',ds:pct(C.ds.tc),ms:pct(C.ms.tc),ws:pct(C.ws.tc),mth:pct(C.mth.tc),tot:'100%'},
+    {l:'FREQUENCY',ds:f2(C.ds.fa),ms:f2(g('ms_freq')),ws:f2(g('ws_freq')),mth:f2(g('mth_freq')),tot:'—'},
+    {l:'FT_ATS (₹)',ds:'₹'+f2(g('ds_ft_ats')),ms:'₹'+f2(g('ms_ft_ats')),ws:'₹'+f2(g('ws_ft_ats')),mth:'₹'+f2(g('mth_ft_ats')),tot:'—'},
+    {l:'M0_ATS (₹)',ds:'₹'+f2(C.ds.a),ms:'₹'+f2(g('ms_m0_ats')),ws:'₹'+f2(g('ws_m0_ats')),mth:'₹'+f2(g('mth_m0_ats')),tot:'₹'+f2(C.A),total:true},
+    {l:'ATS CONTRIBUTION (#)',ds:'₹'+f2(C.ds.acn),ms:'₹'+f2(C.ms.acn),ws:'₹'+f2(C.ws.acn),mth:'₹'+f2(C.mth.acn),tot:'₹'+f2(C.ds.acn+C.ms.acn+C.ws.acn+C.mth.acn)},
+    {l:'ATS CONTRIBUTION (%)',ds:pct(C.ds.acp),ms:pct(C.ms.acp),ws:pct(C.ws.acp),mth:pct(C.mth.acp),tot:'100%'},
+    {l:'1ST TRANSACTIONS',ds:fN(C.ds.o1),ms:fN(C.ms.o1),ws:fN(C.ws.o1),mth:fN(C.mth.o1),tot:fN(C.o1)},
+    {l:'GMV',ds:fC(C.ds.g),ms:fC(C.ms.g),ws:fC(C.ws.g),mth:fC(C.mth.g),tot:fC(C.G),total:true},
+    {l:'GMV CONTRIBUTION %',ds:pct(C.ds.gc),ms:pct(C.ms.gc),ws:pct(C.ws.gc),mth:pct(C.mth.gc),tot:'100%'},
+  ];
+  el('dt-body').innerHTML=rows.map(r=>`<tr class="${r.total?'tr-tot':''}"><td>${r.l}</td><td class="c-ds">${r.ds}</td><td class="c-ms">${r.ms}</td><td class="c-ws">${r.ws}</td><td class="c-mth">${r.mth}</td><td>${r.tot}</td></tr>`).join('');
+
+  /* contribution bars */
+  const gmvData=[{l:'DS',v:C.ds.gc,c:DS},{l:'MANUAL',v:C.ms.gc,c:MS},{l:'WEEKLY',v:C.ws.gc,c:WS},{l:'MONTHLY',v:C.mth.gc,c:MTH}];
+  el('gmv-cbars').innerHTML=gmvData.map(d=>`<div class="cbar"><div class="cbar-top"><span class="cbar-name">${d.l}</span><span class="cbar-pct">${(d.v*100).toFixed(1)}%</span></div><div class="cbar-track"><div class="cbar-fill" style="width:${d.v*100}%;background:${d.c}"></div></div></div>`).join('');
+  const atsMax=Math.max(C.ds.acn,C.ms.acn,C.ws.acn,C.mth.acn)||1;
+  const atsData=[{l:'DS',v:C.ds.acn,c:DS},{l:'MANUAL',v:C.ms.acn,c:MS},{l:'WEEKLY',v:C.ws.acn,c:WS},{l:'MONTHLY',v:C.mth.acn,c:MTH}];
+  el('ats-cbars').innerHTML=atsData.map(d=>`<div class="cbar"><div class="cbar-top"><span class="cbar-name">${d.l}</span><span class="cbar-pct">₹${d.v.toFixed(2)}</span></div><div class="cbar-track"><div class="cbar-fill" style="width:${d.v/atsMax*100}%;background:${d.c}"></div></div></div>`).join('');
+
+  mkc('ch-gmv',{type:'bar',data:{labels:['DS','MANUAL','WEEKLY','MONTHLY'],datasets:[{data:[C.ds.g,C.ms.g,C.ws.g,C.mth.g],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderWidth:0,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>' '+fC(ctx.raw)}}},scales:{x:AX(),y:AX(v=>fC(v))}}});
+  mkc('ch-ats',{type:'bar',data:{labels:['ATS ₹'+f2(C.A)],datasets:[{label:'DS',data:[C.ds.acn],backgroundColor:'#3CD7FF',borderWidth:0},{label:'MS',data:[C.ms.acn],backgroundColor:'#FFB787',borderWidth:0},{label:'WS',data:[C.ws.acn],backgroundColor:'#4AF6C3',borderWidth:0},{label:'MTH',data:[C.mth.acn],backgroundColor:'#FFB4AB',borderWidth:0}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:isLM()?'#4A5568':'#666',font:{size:9,family:MN},boxWidth:10,padding:8}},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.dataset.label+': \u20b9'+ctx.raw.toFixed(2)+' ('+((ctx.raw/C.A)*100).toFixed(1)+'%)'}}},scales:{x:{stacked:true,...AX(v=>'\u20b9'+v)},y:{stacked:true,ticks:{color:isLM()?'#0B8A5A':'#4AF6C3',font:{family:MN,size:10,weight:'bold'}}}}}});
+  mkc('ch-1txn',{type:'bar',data:{labels:['DS','MANUAL','WEEKLY','MONTHLY'],datasets:[{label:'1st Transactions',data:[C.ds.o1,C.ms.o1,C.ws.o1,C.mth.o1],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderWidth:0,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.label+': '+fN(ctx.raw)}}},scales:{x:AX(),y:AX(v=>fN(v))}}});
+  mkc('ch-dsur',{type:'bar',data:{labels:['D0','W0','M0'],datasets:[{data:[g('ds_ur1'),g('ds_ur7'),g('ds_ur30')],backgroundColor:['#00FFFF50','#00FFFFAA','#3CD7FF'],borderWidth:0,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{...TT,callbacks:{label:ctx=>' Update rate: '+ctx.raw+'%'}}},scales:{x:AX(),y:AX(v=>v+'%')}}});
+  mkc('ch-ats-pie',{type:'doughnut',data:{labels:['DS','MS','WS','MTH'],datasets:[{data:[(C.ds.acp*100),(C.ms.acp*100),(C.ws.acp*100),(C.mth.acp*100)],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderColor:isLM()?'#EAF4F8':'#0E0E0E',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:true,position:'right',labels:{color:isLM()?'#4A5568':'#666',font:{size:9,family:MN},boxWidth:8,padding:6}},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw.toFixed(1)+'%'}}}}});
+  mkc('ch-gmv-pie',{type:'doughnut',data:{labels:['DS','MS','WS','MTH'],datasets:[{data:[(C.ds.gc*100),(C.ms.gc*100),(C.ws.gc*100),(C.mth.gc*100)],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderColor:isLM()?'#EAF4F8':'#0E0E0E',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:true,position:'right',labels:{color:isLM()?'#4A5568':'#666',font:{size:9,family:MN},boxWidth:8,padding:6}},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw.toFixed(1)+'%'}}}}});
+  mkc('ch-users-pie',{type:'doughnut',data:{labels:['DS','MS','WS','MTH'],datasets:[{data:[C.ds.u,g('ms_u'),g('ws_u'),g('mth_u')],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderColor:isLM()?'#EAF4F8':'#0E0E0E',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,cutout:'58%',plugins:{legend:{display:true,position:'right',labels:{color:isLM()?'#4A5568':'#666',font:{size:9,family:MN},boxWidth:8,padding:6}},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.label+': '+fN(ctx.raw)}}}}});
+  const upd_u=g('ds_upd_u'),nu_u=g('ds_nu_u'),total_ds=upd_u+nu_u,upd_pct=total_ds>0?(upd_u/total_ds*100):0;
+  const updCards=[{l:'UPDATER USERS',v:fN(upd_u),pct:upd_pct.toFixed(1)+'%',col:'#3CD7FF'},{l:'UPD TXNS',v:fN(C.ds.upd_t),pct:(total_ds>0?(C.ds.upd_t/C.ds.t*100):0).toFixed(1)+'%',col:'#3CD7FF'},{l:'UPD ATS',v:'\u20b9'+f2(g('ds_upd_ats')),pct:'nu \u20b9'+f2(g('ds_nu_ats')),col:'#3CD7FF'},{l:'NON-UPD USERS',v:fN(nu_u),pct:(100-upd_pct).toFixed(1)+'%',col:isLM()?'#8A96A8':'#666'},{l:'NON-UPD TXNS',v:fN(C.ds.nu_t),pct:(total_ds>0?(C.ds.nu_t/C.ds.t*100):0).toFixed(1)+'%',col:isLM()?'#8A96A8':'#666'}];
+  if(el('ds-split-cards'))el('ds-split-cards').innerHTML=updCards.map(c=>`<div style="background:${isLM()?'#EAF4F8':'#0A0A0A'};border:1px solid ${isLM()?'#BCC6D5':'#222'};padding:7px 10px;"><div style="font-size:8px;color:${c.col};letter-spacing:0.08em;font-weight:600;margin-bottom:3px">${c.l}</div><div style="font-size:13px;font-family:var(--mono);color:${isLM()?'#0B0E14':'#EEE'};font-weight:600">${c.v}</div><div style="font-size:9px;color:${c.col};margin-top:2px;font-family:var(--mono)">${c.pct}</div></div>`).join('');
+  mkc('ch-dssplit',{type:'bar',data:{labels:['TXNS','GMV','USERS'],datasets:[{label:'UPDATERS',data:[C.ds.upd_t/C.ds.t*100,C.ds.upd_g/C.ds.g*100,upd_u/total_ds*100],backgroundColor:'#3CD7FF',borderWidth:0},{label:'NON-UPD',data:[C.ds.nu_t/C.ds.t*100,C.ds.nu_g/C.ds.g*100,nu_u/total_ds*100],backgroundColor:isLM()?'#CDD2DB':'rgba(255,255,255,0.15)',borderWidth:0}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,position:'bottom',labels:{color:isLM()?'#4A5568':'#666',font:{size:9,family:MN},boxWidth:10,padding:8}},tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.dataset.label+': '+ctx.raw.toFixed(1)+'%'}}},scales:{x:{stacked:true,min:0,max:100,...AX(v=>v+'%')},y:{stacked:true,...AX()}}}});
+}
+
+
+/* ════════════════════════════════════════════════════════
+   SIMULATOR — corrected logic
+   KEY FIX: Activation rate drives 1st Txns which ARE part
+   of M0 total txns. Total_Txns = repeat_txns + first_txns
+   Total_GMV  = repeat_txns×M0_ATS + first_txns×FT_ATS
+   ════════════════════════════════════════════════════════ */
+let SS={},simType='ds',LOCKS={};
+/* Per-segment total-users lock: if true, ds_total / ms_u / ws_u / mth_u can be freely changed */
+let totalUsersLocked={ds:false,ms:false,ws:false,mth:false};
+
+function initSim(){
+  SS={
+    nfa:g('nfa'),
+    ds_conv:(function(){const t=g('ds_upd_u')+g('ds_nu_u');return t>0?(g('ds_upd_u')/t*100):0;})(),
+    ds_upd_u:g('ds_upd_u'), ds_upd_freq:g('ds_upd_freq'), ds_upd_ats:g('ds_upd_ats'),
+    ds_nu_u:g('ds_nu_u'),   ds_nu_freq:g('ds_nu_freq'),   ds_nu_ats:g('ds_nu_ats'),
+    ds_act:g('ds_act'),
+    ms_u:g('ms_u'), ms_freq:g('ms_freq'), ms_ats:g('ms_m0_ats'), ms_act:g('ms_act'),
+    ws_u:g('ws_u'), ws_freq:g('ws_freq'), ws_ats:g('ws_m0_ats'), ws_act:g('ws_act'),
+    mth_u:g('mth_u'),mth_freq:g('mth_freq'),mth_ats:g('mth_m0_ats'),mth_act:g('mth_act')
+  };
+  LOCKS={};
+  totalUsersLocked={ds:false,ms:false,ws:false,mth:false};
+}
+
+function calcSim(s){
+  const du=s.ds_upd_u*s.ds_upd_freq,dnu=s.ds_nu_u*s.ds_nu_freq;
+  const ds_t=du+dnu,ds_g=du*s.ds_upd_ats+dnu*s.ds_nu_ats;
+  const ms_t=s.ms_u*s.ms_freq,ms_g=ms_t*s.ms_ats;
+  const ws_t=s.ws_u*s.ws_freq,ws_g=ws_t*s.ws_ats;
+  const mth_t=s.mth_u*s.mth_freq,mth_g=mth_t*s.mth_ats;
+  const T=ds_t+ms_t+ws_t+mth_t,G=ds_g+ms_g+ws_g+mth_g;
+  return{ds_t,ms_t,ws_t,mth_t,ds_g,ms_g,ws_g,mth_g,T,G,A:T>0?G/T:0,nfa:s.nfa};
+}
+/* ── getBase: safe baseline read ── */
+function getBase(k){
+  if(k==='ds_conv'){const t=g('ds_upd_u')+g('ds_nu_u');return t>0?(g('ds_upd_u')/t*100):0;}
+  const m={ms_ats:'ms_m0_ats',ws_ats:'ws_m0_ats',mth_ats:'mth_m0_ats'};return parseFloat(el(m[k]||k)?.value)||0;
+}
+/* ── getSS: safe read with explicit undefined check ── */
+function getSS(k){return SS[k]!==undefined?SS[k]:getBase(k);}
+
+const LDEFS={
+  ds:{colHex:'#3CD7FF',title:'DAILY SAVINGS (DS)',levers:[
+    {k:'ds_conv',    l:'UPDATE CONV RATE %',min:0,max:100,step:0.1,fmt:v=>v.toFixed(2)+'%',isConv:true,dep:'→ drives UPDATER/NON-UPD split'},
+    {k:'ds_act',     l:'ACTIVATION RATE %',  min:0,  max:100,      step:0.1, fmt:v=>v.toFixed(1)+'%'},
+    {k:'ds_upd_u',   l:'UPDATER USERS',       min:10000,max:5000000,step:10000,fmt:v=>fN(v)},
+    {k:'ds_upd_freq',l:'UPDATER FREQ',        min:1,  max:40,       step:0.1, fmt:v=>v.toFixed(2)},
+    {k:'ds_upd_ats', l:'UPDATER ATS (₹)',     min:50, max:500,      step:0.5, fmt:v=>'₹'+v.toFixed(2)},
+    {k:'ds_nu_u',    l:'NON-UPD USERS',       min:100000,max:20000000,step:10000,fmt:v=>fN(v)},
+    {k:'ds_nu_freq', l:'NON-UPD FREQ',        min:1,  max:40,       step:0.1, fmt:v=>v.toFixed(2)},
+    {k:'ds_nu_ats',  l:'NON-UPD ATS (₹)',  min:10, max:300,      step:0.5, fmt:v=>'₹'+v.toFixed(2)},
+  ]},
+  ms:{colHex:'#FFB787',title:'MANUAL SAVINGS (MS)',levers:[
+    {k:'ms_act', l:'ACTIVATION RATE %',min:0,   max:100,     step:0.1, fmt:v=>v.toFixed(1)+'%'},
+    {k:'ms_u',   l:'ACTIVE USERS',     min:10000,max:10000000,step:10000,fmt:v=>fN(v)},
+    {k:'ms_freq',l:'FREQUENCY',        min:1,   max:20,      step:0.1, fmt:v=>v.toFixed(2)},
+    {k:'ms_ats', l:'M0 ATS (₹)',       min:10,  max:2000,    step:5,   fmt:v=>'₹'+v.toFixed(0)},
+  ]},
+  ws:{colHex:'#3CE36A',title:'WEEKLY SAVINGS (WS)',levers:[
+    {k:'ws_act', l:'ACTIVATION RATE %',min:0,   max:100,     step:0.1, fmt:v=>v.toFixed(1)+'%'},
+    {k:'ws_u',   l:'ACTIVE USERS',     min:10000,max:10000000,step:10000,fmt:v=>fN(v)},
+    {k:'ws_freq',l:'FREQUENCY',        min:1,   max:10,      step:0.1, fmt:v=>v.toFixed(2)},
+    {k:'ws_ats', l:'M0 ATS (₹)',       min:10,  max:5000,    step:10,  fmt:v=>'₹'+v.toFixed(0)},
+  ]},
+  mth:{colHex:'#FFB4AB',title:'MONTHLY SAVINGS (MTH)',levers:[
+    {k:'mth_act', l:'ACTIVATION RATE %',min:0,  max:100,    step:0.1, fmt:v=>v.toFixed(1)+'%'},
+    {k:'mth_u',   l:'ACTIVE USERS',     min:10000,max:5000000,step:5000,fmt:v=>fN(v)},
+    {k:'mth_freq',l:'FREQUENCY',        min:1,  max:5,      step:0.1, fmt:v=>v.toFixed(2)},
+    {k:'mth_ats', l:'M0 ATS (₹)',       min:50, max:10000,  step:50,  fmt:v=>'₹'+v.toFixed(0)},
+  ]},
+};
+function allLevers(){
+  return Object.values(LDEFS).flatMap(d=>d.levers).concat([
+    {k:'nfa',fmt:fN,step:1000,min:10000,max:2000000},
+    {k:'ds_upd_u',fmt:fN,step:10000,min:0,max:5000000},
+    {k:'ds_nu_u',fmt:fN,step:50000,min:0,max:20000000}
+  ]);
+}
+
+function mkSlider(lv,colHex){
+  const v=getSS(lv.k);
+  const base=getBase(lv.k),delta=v-base,show=Math.abs(delta)>0.001;
+  const dec=lv.step<1?2:0,isLocked=!!LOCKS[lv.k];
+  const isConv=!!lv.isConv;
+  const isATS=lv.k.endsWith('_ats');
+  const bgBorder=isConv?'border-left:3px solid var(--acc);padding-left:9px;background:rgba(0,255,255,0.04);':
+                  isATS?'border-left:2px solid rgba(0,255,255,0.3);padding-left:9px;':'';
+  return`<div class="sg" id="sg-wrap-${lv.k}" style="${bgBorder}">
+  <div class="sg-top">
+    <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow:hidden;">
+      ${!isConv?`<button id="sg-lock-${lv.k}" onclick="toggleLock('${lv.k}')" title="${isLocked?'Unlock':'Lock'}"
+        style="width:16px;height:16px;flex-shrink:0;background:${isLocked?colHex:'none'};border:1px solid ${isLocked?colHex:'var(--bdr-3)'};color:${isLocked?'#001122':'var(--tx-4)'};font-size:8px;cursor:pointer;padding:0;font-family:var(--mono);transition:all 0.1s">${isLocked?'■':'□'}</button>`:''}
+      <span class="sg-lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${isConv?'color:var(--acc);font-weight:600':isATS?'color:var(--acc)':''}">${lv.l}${lv.dep?`<span style="font-size:8px;color:var(--tx-4);margin-left:3px">${lv.dep}</span>`:''}</span>
+    </div>
+    <div class="sg-right">
+      <span id="sg-badge-${lv.k}" class="sg-badge${show?' '+(delta>=0?'up':'dn'):''}">${show?(delta>=0?'+':'')+lv.fmt(delta):''}</span>
+      <button id="sg-rst-${lv.k}" onclick="levReset('${lv.k}')"
+        style="display:${show?'inline-flex':'none'};align-items:center;justify-content:center;width:18px;height:18px;background:none;border:1px solid var(--bdr-3);color:var(--tx-4);font-size:9px;font-family:var(--mono);cursor:pointer;padding:0;">↺</button>
+      <input id="sg-num-${lv.k}" class="sg-num" type="number" min="${lv.min}" max="${lv.max}" step="${lv.step}"
+        value="${parseFloat(v).toFixed(dec)}" ${isLocked?'readonly style="opacity:0.55;cursor:not-allowed"':''}
+        oninput="levN('${lv.k}',this.value,'${lv.min}','${lv.max}')"
+        onkeydown="if(event.key==='Enter'){levN('${lv.k}',this.value,'${lv.min}','${lv.max}');this.blur();}"
+        onblur="levN('${lv.k}',this.value,'${lv.min}','${lv.max}')"/>
+    </div>
+  </div>
+  <input id="sg-range-${lv.k}" type="range" min="${lv.min}" max="${lv.max}" step="${lv.step}" value="${v}"
+    oninput="levR('${lv.k}',this.value)" ${isLocked?'disabled':''}
+    style="accent-color:${isConv?'var(--acc)':colHex};${isLocked?'opacity:0.3;cursor:not-allowed;':''}"/>
+  <div class="sg-bounds"><span>${lv.fmt(lv.min)}</span><span>BASELINE ${lv.fmt(base)}</span><span>${lv.fmt(lv.max)}</span></div>
+  </div>`;
+}
+
+function toggleLock(k){LOCKS[k]=!LOCKS[k];renderLevers();updateSim();}
+
+function patchLeverDisplay(k){
+  const lv=allLevers().find(l=>l.k===k);if(!lv)return;
+  const v=getSS(k);
+  const base=getBase(k),delta=v-base,show=Math.abs(delta)>0.001;
+  const badge=document.getElementById('sg-badge-'+k);
+  const range=document.getElementById('sg-range-'+k);
+  const num=document.getElementById('sg-num-'+k);
+  const rst=document.getElementById('sg-rst-'+k);
+  if(badge){badge.className='sg-badge'+(show?' '+(delta>=0?'up':'dn'):'');badge.textContent=show?(delta>=0?'+':'')+lv.fmt(delta):'';}
+  if(rst) rst.style.display=show?'inline-flex':'none';
+  if(range&&document.activeElement!==range) range.value=v;
+  if(num&&document.activeElement!==num) num.value=parseFloat(v).toFixed((lv.step||1)<1?2:0);
+
+}
+
+function applyCascade(k){
+  var dsTotal=g('ds_upd_u')+g('ds_nu_u');
+  if(k==='ds_conv'){
+    var rate=Math.max(0,Math.min(100,SS.ds_conv||0));
+    SS.ds_upd_u=Math.round(dsTotal*rate/100);
+    SS.ds_nu_u=dsTotal-SS.ds_upd_u;
+    ['ds_upd_u','ds_nu_u'].forEach(function(lk){
+      var num=document.getElementById('sg-num-'+lk);
+      var rng=document.getElementById('sg-range-'+lk);
+      if(num&&document.activeElement!==num)num.value=Math.round(SS[lk]);
+      if(rng&&document.activeElement!==rng)rng.value=SS[lk];
+    });
+  } else if(k==='ds_upd_u'||k==='ds_nu_u'){
+    SS.ds_conv=dsTotal>0?(SS.ds_upd_u/dsTotal*100):0;
+    var cn=document.getElementById('sg-num-ds_conv');
+    var cr=document.getElementById('sg-range-ds_conv');
+    if(cn&&document.activeElement!==cn)cn.value=(SS.ds_conv||0).toFixed(2);
+    if(cr&&document.activeElement!==cr)cr.value=SS.ds_conv;
+  }
+}
+function levR(k,v){
+  if(LOCKS[k])return;
+  var p=parseFloat(v);
+  if(isNaN(p))return;
+  SS[k]=p;
+  applyCascade(k);
+  updateSim();
+  patchLeverDisplay(k);
+}
+function levN(k,v,mn,mx){
+  if(LOCKS[k])return;
+  var p=parseFloat(v);
+  if(isNaN(p)||v===''||v==='-')return;
+  SS[k]=Math.max(parseFloat(mn),Math.min(parseFloat(mx),p));
+  applyCascade(k);
+  updateSim();
+  patchLeverDisplay(k);
+}
+function levCommit(k,v,mn,mx){levN(k,v,mn,mx);}
+function levReset(k){
+  SS[k]=getBase(k);
+  LOCKS[k]=false;
+  applyCascade(k);
+  renderLevers();
+  updateSim();
+}
+
+function updateSim(){
+  const sim=calcSim(SS);
+  function ns(vi,di,bi,sv,av,fmt){
+    el(vi).textContent=fmt(sv);
+    const d=sv-av,p=av>0?(d/av*100):0;
+    el(di).innerHTML=`<span style="color:${dc(d)}">${d>=0?'+':''}${fmt(d)} (${d>=0?'+':''}${p.toFixed(1)}%)</span>`;
+    el(bi).textContent='ACTUAL: '+fmt(av);
+  }
+  ns('s-gmv-v','s-gmv-d','s-gmv-b',sim.G,C.G,fC);
+  ns('s-ats-v','s-ats-d','s-ats-b',sim.A,C.A,v=>'₹'+f2(v));
+  ns('s-nfa-v','s-nfa-d','s-nfa-b',sim.o1,C.o1,fN);
+  updateRTResults();
+
+  /* ── Cascade table with ATS rows highlighted ── */
+  const B=C; /* baseline */
+  const dRow=(label,act,simV,fmt,isATS)=>({label,act,simV,delta:simV-act,fmt,isATS:!!isATS});
+  const rows=[
+    dRow('DS Updater Users', B.ds.upd_t/Math.max(1,g('ds_upd_freq')), getSS('ds_upd_u'), fN),
+    dRow('DS Non-Upd Users', g('ds_nu_u'),     getSS('ds_nu_u'),  fN),
+    dRow('DS 1st Txns',      B.ds.o1,           sim.ds_1,          fN),
+    dRow('DS Repeat Txns',   B.ds.upd_t+B.ds.nu_t, sim.ds_t-sim.ds_1, fN),
+    dRow('DS TOTAL Txns',    B.ds.t,            sim.ds_t,          fN),
+    dRow('DS GMV',           B.ds.g,            sim.ds_g,          fC),
+    dRow('DS ATS (₹)',       B.ds.a,            sim.ds_a,          v=>'₹'+f2(v), true),
+    null,
+    dRow('Manual 1st Txns',  B.ms.o1,           sim.ms_1,          fN),
+    dRow('Manual Repeat Txns',B.ms.t-B.ms.o1,  sim.ms_t-sim.ms_1, fN),
+    dRow('Manual TOTAL Txns',B.ms.t,            sim.ms_t,          fN),
+    dRow('Manual GMV',       B.ms.g,            sim.ms_g,          fC),
+    dRow('Manual ATS (₹)',   B.ms.g/Math.max(1,B.ms.t), sim.ms_a,  v=>'₹'+f2(v), true),
+    null,
+    dRow('Weekly 1st Txns',  B.ws.o1,           sim.ws_1,          fN),
+    dRow('Weekly TOTAL Txns',B.ws.t,            sim.ws_t,          fN),
+    dRow('Weekly GMV',       B.ws.g,            sim.ws_g,          fC),
+    dRow('Weekly ATS (₹)',   B.ws.g/Math.max(1,B.ws.t), sim.ws_a, v=>'₹'+f2(v), true),
+    null,
+    dRow('Monthly 1st Txns', B.mth.o1,          sim.mth_1,         fN),
+    dRow('Monthly TOTAL Txns',B.mth.t,          sim.mth_t,         fN),
+    dRow('Monthly GMV',      B.mth.g,           sim.mth_g,         fC),
+    dRow('Monthly ATS (₹)',  B.mth.g/Math.max(1,B.mth.t), sim.mth_a,v=>'₹'+f2(v),true),
+  ];
+  const totRows=[
+    dRow('TOTAL GMV',        B.G,               sim.G,             fC),
+    dRow('TOTAL TXNS',       B.T,               sim.T,             fN),
+    dRow('OVERALL ATS (₹)',  B.A,               sim.A,             v=>'₹'+f2(v), true),
+    dRow('TOTAL 1ST TXNS (NFA×act%)', B.o1, B.o1, fN),  /* 1st txns not in sim scope */
+  ];
+
+  const mkTr=(r,isSep)=>{
+    const d=r.delta,fmt=r.fmt;
+    const dStr=(d>=0?'+':'')+fmt(Math.abs(d));
+    const dc2=d>0.0001?POS:d<-0.0001?NEG:'var(--tx-3)';
+    const ats=r.isATS?'class="casc-ats"':'';
+    return `<tr ${ats} ${isSep?'class="tr-sep"':''}>
+      <td style="${r.isATS?'color:var(--acc);font-weight:700':''}">${r.label}${r.isATS?' <span class="ats-hl" style="font-size:8px">★ATS</span>':''}</td>
+      <td style="${r.isATS?'color:var(--acc)':''}">${fmt(r.act)}</td>
+      <td style="${r.isATS?'color:var(--acc);font-weight:700':''}">${fmt(r.simV)}</td>
+      <td style="color:${dc2};font-weight:${Math.abs(d)>0.0001?'700':'400'}">${d>=0?'+':''}${fmt(d)}</td>
+    </tr>`;
+  };
+
+  el('sim-cascade').innerHTML=`<div class="ccard">
+    <div class="ccard-hdr" style="display:flex;justify-content:space-between;align-items:center">
+      <span>DEPENDENCY CASCADE — DOWNSTREAM IMPACT</span>
+      <span style="font-size:9px;color:var(--tx-4)"><span class="ats-hl">★ATS</span> rows highlighted · Activation rate drives 1st Txns → GMV</span>
+    </div>
+    <div style="padding:0;overflow-x:auto">
+    <table class="casc-tbl">
+      <thead><tr><th>METRIC</th><th>ACTUAL (BASELINE)</th><th>SIMULATED</th><th>DELTA</th></tr></thead>
+      <tbody>
+        ${rows.map(r=>r===null?'<tr><td colspan="4" style="height:4px;background:var(--bdr);padding:0"></td></tr>':mkTr(r,false)).join('')}
+        ${totRows.map(r=>mkTr(r,true)).join('')}
+      </tbody>
+    </table>
+    </div>
+  </div>`;
+
+  mkc('ch-sim',{type:'bar',data:{labels:['DS','MANUAL','WEEKLY','MONTHLY'],datasets:[
+    {label:'ACTUAL',   data:[B.ds.g,B.ms.g,B.ws.g,B.mth.g],  backgroundColor:['#00FFFF40','#7C6FFF40','#4AF6C340','#FF6EC740'],borderColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderWidth:1.5},
+    {label:'SIMULATED',data:[sim.ds_g,sim.ms_g,sim.ws_g,sim.mth_g],backgroundColor:['#3CD7FF','#FFB787','#4AF6C3','#FFB4AB'],borderWidth:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:LEG,tooltip:{...TT,callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fC(ctx.raw)}}},scales:{x:AX(),y:AX(v=>fC(v))}}});
+}
+
+function resetSim(){
+  initSim();
+  LOCKS={};
+  totalUsersLocked={ds:false,ms:false,ws:false,mth:false};
+  coreFixedTypes={ds:false,ms:false,ws:false,mth:false};
+  coreTgtATS='';coreTgtGMV='';
+  renderLevers();updateSim();
+}
+
+
+
+/* ── updateRTResults: patches reverse-target result divs ── */
+function updateRTResults(){
+  const tgt_gmv=parseFloat(el('rt-gmv')?.value)||0;
+  const tgt_ats=parseFloat(el('rt-ats')?.value)||0;
+  const req_txns=C.A>0&&tgt_gmv>0?tgt_gmv/C.A:0;
+  const gmv_delta=tgt_gmv>0?tgt_gmv-C.G:0;
+  const req_gmv_ats=tgt_ats>0?tgt_ats*C.T:0;
+  const ats_gmv_delta=tgt_ats>0?req_gmv_ats-C.G:0;
+  if(el('rt-gmv-results'))el('rt-gmv-results').innerHTML=tgt_gmv>0?`
+    <div class="rt-row"><label>CURRENT GMV</label><span class="rt-val">${fC(C.G)}</span></div>
+    <div class="rt-row"><label>DELTA NEEDED</label><span class="rt-val" style="color:${dc(gmv_delta)}">${gmv_delta>=0?'+':''}${fC(gmv_delta)}</span></div>
+    <div class="rt-row"><label>REQUIRED TXNS</label><span class="rt-val">${fN(req_txns)} at ATS ₹${f2(C.A)}</span></div>
+    <div class="rt-row"><label>TXNS DELTA</label><span class="rt-val" style="color:${dc(req_txns-C.T)}">${req_txns>=C.T?'+':''}${fN(req_txns-C.T)}</span></div>`
+    :'<div style="font-size:10px;color:var(--tx-4);padding:4px 0">ENTER TARGET GMV TO ANALYZE</div>';
+  if(el('rt-ats-results'))el('rt-ats-results').innerHTML=tgt_ats>0?`
+    <div class="rt-row"><label>CURRENT <span class="ats-hl">ATS</span></label><span class="rt-val"><span class="ats-hl">₹${f2(C.A)}</span></span></div>
+    <div class="rt-row"><label>ATS DELTA</label><span class="rt-val" style="color:${dc(tgt_ats-C.A)}">${(tgt_ats-C.A)>=0?'+':''}₹${f2(tgt_ats-C.A)}</span></div>
+    <div class="rt-row"><label>REQUIRED GMV</label><span class="rt-val">${fC(req_gmv_ats)} at ${fN(C.T)} txns</span></div>
+    <div class="rt-row"><label>GMV DELTA</label><span class="rt-val" style="color:${dc(ats_gmv_delta)}">${ats_gmv_delta>=0?'+':''}${fC(ats_gmv_delta)}</span></div>`
+    :'<div style="font-size:10px;color:var(--tx-4);padding:4px 0">ENTER TARGET ATS TO ANALYZE</div>';
+}
+
+/* ── ATS Solver state ── */
+let coreFixedTypes={ds:false,ms:false,ws:false,mth:false};
+let coreTgtATS='',coreTgtGMV='';
+
+function renderCoreLevers(){
+  const base_nfa=getBase('nfa'),v_nfa=getSS('nfa');
+  const delta_nfa=v_nfa-base_nfa,show=Math.abs(delta_nfa)>0.001,isLocked=!!LOCKS['nfa'];
+  const typeATS={ds:C.ds.a,ms:C.ms.a||g('ms_m0_ats'),ws:C.ws.a||g('ws_m0_ats'),mth:C.mth.a||g('mth_m0_ats')};
+  const typeTc={ds:C.ds.tc,ms:C.ms.tc,ws:C.ws.tc,mth:C.mth.tc};
+  const tATS=parseFloat(coreTgtATS)||0,tGMV=parseFloat(coreTgtGMV)||0;
+  let effTgt=tATS>0?tATS:(tGMV>0&&C.T>0?tGMV/C.T:0);
+  let solved={ds:null,ms:null,ws:null,mth:null};
+  if(effTgt>0){
+    const fixed=(['ds','ms','ws','mth']).reduce((s,t)=>coreFixedTypes[t]?s+typeTc[t]*typeATS[t]:s,0);
+    const freeT=(['ds','ms','ws','mth']).filter(t=>!coreFixedTypes[t]);
+    const freeCurr=freeT.reduce((s,t)=>s+typeTc[t]*typeATS[t],0);
+    const needed=effTgt-fixed;
+    const mult=freeCurr>0?needed/freeCurr:0;
+    freeT.forEach(t=>{solved[t]=Math.max(0,typeATS[t]*mult);});
+  }
+  const TCOLS={ds:'#3CD7FF',ms:'#FFB787',ws:'#4AF6C3',mth:'#FFB4AB'};
+  const TLBL={ds:'Daily Savings',ms:'Manual',ws:'Weekly',mth:'Monthly'};
+  const lm=isLM();
+
+  el('sim-levers').innerHTML=`
+  <div class="lv-panel" style="margin-bottom:1px">
+    <div class="lv-panel-hdr"><div class="dot" style="background:#888"></div>
+      <span class="ttl">NFA USERS LEVER</span>
+      <span style="margin-left:auto;font-size:9px;color:var(--tx-4)">Drives all 1st Transaction counts</span>
+    </div>
+    <div class="lv-panel-body">
+      <div class="sg" id="sg-wrap-nfa">
+        <div class="sg-top">
+          <div style="display:flex;align-items:center;gap:5px;flex:1">
+            <button id="sg-lock-nfa" onclick="toggleLock('nfa')"
+              style="width:16px;height:16px;flex-shrink:0;background:${isLocked?'#3CD7FF':'none'};border:1px solid ${isLocked?'#3CD7FF':'var(--bdr-3)'};color:${isLocked?'#001122':'var(--tx-4)'};font-size:8px;cursor:pointer;padding:0;font-family:var(--mono);">${isLocked?'■':'□'}</button>
+            <span class="sg-lbl">NFA USERS</span>
+          </div>
+          <div class="sg-right">
+            <span id="sg-badge-nfa" class="sg-badge${show?' '+(delta_nfa>=0?'up':'dn'):''}">${show?(delta_nfa>=0?'+':'')+fN(delta_nfa):''}</span>
+            <button id="sg-rst-nfa" onclick="levReset('nfa')" style="display:${show?'inline-flex':'none'};align-items:center;justify-content:center;width:18px;height:18px;background:none;border:1px solid var(--bdr-3);color:var(--tx-4);font-size:9px;font-family:var(--mono);cursor:pointer;padding:0;">↺</button>
+            <input id="sg-num-nfa" class="sg-num" type="number" min="10000" max="2000000" step="1000"
+              value="${Math.round(v_nfa)}" ${isLocked?'readonly style="opacity:0.55"':''}
+              oninput="levN('nfa',this.value,'10000','2000000')"
+              onkeydown="if(event.key==='Enter'){levN('nfa',this.value,'10000','2000000');this.blur();}"
+              onblur="levN('nfa',this.value,'10000','2000000')"/>
+          </div>
+        </div>
+        <input id="sg-range-nfa" type="range" min="10000" max="2000000" step="1000" value="${v_nfa}"
+          oninput="levR('nfa',this.value)" ${isLocked?'disabled':''}
+          style="accent-color:#00C8E8;${isLocked?'opacity:0.3;':''}"/>
+        <div class="sg-bounds"><span>10K</span><span>BASELINE ${fN(base_nfa)}</span><span>20L</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lv-panel">
+    <div class="lv-panel-hdr">
+      <div class="dot" style="background:var(--acc)"></div>
+      <span class="ttl"><span class="ats-hl">ATS SOLVER</span> — SET TARGET, SOLVE PER TYPE</span>
+    </div>
+    <div style="background:${lm?'#EAF4F8':'rgba(0,255,255,0.05)'};border-bottom:1px solid var(--bdr-2);padding:6px 12px;font-size:9px;color:var(--tx-3);line-height:1.7">
+      Set a target <span class="ats-hl">ATS</span> or GMV. Mark types FIXED to hold them — DELTA solves the free types.
+      Current <span class="ats-hl">ATS</span>: <span class="ats-hl">₹${f2(C.A)}</span> · GMV: ${fC(C.G)} · Txns: ${fN(C.T)}
+    </div>
+    <div class="lv-panel-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        <div>
+          <div style="font-size:9px;color:var(--acc);font-weight:600;margin-bottom:5px">TARGET <span class="ats-hl">ATS</span> (₹)</div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;color:var(--tx-3)">₹</span>
+            <input class="rt-inp" type="number" placeholder="e.g. 75.00" step="0.5" value="${coreTgtATS}"
+              style="flex:1" onchange="coreTgtATS=this.value;coreTgtGMV='';renderCoreLevers()" oninput="coreTgtATS=this.value;"/>
+          </div>
+          <div style="font-size:9px;color:var(--tx-4);margin-top:3px;font-family:var(--mono)">
+            Current <span class="ats-hl">₹${f2(C.A)}</span> · Need: <span style="color:${effTgt>0?dc(effTgt-C.A):'var(--tx-4)'};">${effTgt>0?(effTgt>=C.A?'+':'')+'₹'+f2(effTgt-C.A):'—'}</span>
+          </div>
+        </div>
+        <div>
+          <div style="font-size:9px;color:var(--acc);font-weight:600;margin-bottom:5px">TARGET GMV (₹) — OR</div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;color:var(--tx-3)">₹</span>
+            <input class="rt-inp" type="number" placeholder="e.g. 6000000000" value="${coreTgtGMV}"
+              style="flex:1" onchange="coreTgtGMV=this.value;coreTgtATS='';renderCoreLevers()" oninput="coreTgtGMV=this.value;"/>
+          </div>
+          <div style="font-size:9px;color:var(--tx-4);margin-top:3px;font-family:var(--mono)">
+            Implies ATS: <span class="ats-hl">${effTgt>0&&tGMV>0?'₹'+f2(effTgt):'—'}</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:9px;color:var(--tx-3);font-weight:600;letter-spacing:0.07em;margin-bottom:8px">
+        TYPE CONTROLS — FIXED keeps current <span class="ats-hl">ATS</span>, FREE will be solved
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px">
+        ${(['ds','ms','ws','mth']).map(t=>{
+          const isFixed=coreFixedTypes[t];
+          const req=solved[t],curr=typeATS[t];
+          const delta=req!==null?req-curr:0;
+          const pctChg=curr>0?((delta/curr)*100):0;
+          const feasBg=Math.abs(pctChg)<=5?'rgba(74,246,195,0.1)':Math.abs(pctChg)<=20?'rgba(0,255,255,0.08)':'rgba(255,67,61,0.08)';
+          const feasCol=Math.abs(pctChg)<=5?'#4AF6C3':Math.abs(pctChg)<=20?'#3CD7FF':'#FF433D';
+          return `<div style="background:${isFixed?'rgba(0,255,255,0.07)':(lm?'#EAF4F8':'var(--bg-3)')};border:1px solid ${isFixed?'var(--acc)':(lm?'#BCC6D5':'var(--bdr-2)')};padding:9px 10px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+              <div style="display:flex;align-items:center;gap:4px">
+                <div style="width:6px;height:6px;background:${TCOLS[t]}"></div>
+                <span style="font-size:9px;color:${TCOLS[t]};font-weight:700">${TLBL[t]}</span>
+              </div>
+              <button onclick="coreFixedTypes['${t}']=!coreFixedTypes['${t}'];renderCoreLevers()"
+                style="font-size:8px;padding:2px 7px;background:${isFixed?TCOLS[t]:'none'};border:1px solid ${isFixed?TCOLS[t]:'var(--bdr-3)'};color:${isFixed?'#001122':'var(--tx-4)'};cursor:pointer;font-family:var(--mono);font-weight:600">
+                ${isFixed?'FIXED':'FREE'}
+              </button>
+            </div>
+            <div style="font-size:9px;color:var(--tx-3);font-family:var(--mono);margin-bottom:4px">tc: ${(typeTc[t]*100).toFixed(1)}%</div>
+            <div style="font-size:15px;font-family:var(--mono);color:var(--acc);font-weight:700">₹${f2(curr)}</div>
+            ${isFixed
+              ?`<div style="font-size:8px;color:var(--acc);margin-top:4px;padding:2px 5px;background:rgba(0,255,255,0.08)">HELD FIXED</div>`
+              :req!==null
+                ?`<div style="background:${feasBg};padding:5px 7px;margin-top:4px">
+                    <div style="font-size:10px;font-family:var(--mono);color:${feasCol};font-weight:700">→ <span class="ats-hl">₹${f2(req)}</span></div>
+                    <div style="font-size:9px;font-family:var(--mono);color:${dc(delta)}">${delta>=0?'+':''}₹${f2(delta)} (${pctChg>=0?'+':''}${pctChg.toFixed(1)}%)</div>
+                  </div>`
+                :effTgt>0?'<div style="font-size:8px;color:var(--tx-4);margin-top:4px">— no change —</div>'
+                :'<div style="font-size:8px;color:var(--tx-4);margin-top:4px">set target</div>'
+            }
+          </div>`;
+        }).join('')}
+      </div>
+
+      ${effTgt>0?`<div style="background:${lm?'#EAF4F8':'rgba(0,255,255,0.05)'};border:1px solid ${lm?'#BCC6D5':'rgba(0,255,255,0.2)'};padding:10px 12px">
+        <div style="color:var(--acc);font-weight:700;letter-spacing:0.08em;margin-bottom:8px;font-size:9px">SOLUTION SUMMARY</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px">
+          ${(['ds','ms','ws','mth']).map(t=>{
+            if(coreFixedTypes[t]) return `<div style="display:flex;justify-content:space-between"><span style="color:${TCOLS[t]}">${TLBL[t]}</span><span style="color:var(--tx-4)">FIXED ₹${f2(typeATS[t])}</span></div>`;
+            if(solved[t]===null) return '';
+            const d2=solved[t]-typeATS[t],p2=typeATS[t]>0?(d2/typeATS[t]*100):0;
+            return `<div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="color:${TCOLS[t]}">${TLBL[t]}</span>
+              <span>₹${f2(typeATS[t])} → <span class="ats-hl">₹${f2(solved[t])}</span> <span style="color:${dc(d2)}">${d2>=0?'+':''}${p2.toFixed(1)}%</span></span>
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="border-top:1px solid ${lm?'#BCC6D5':'rgba(0,255,255,0.2)'};padding-top:7px;margin-top:7px;display:flex;justify-content:space-between;font-weight:700">
+          <span style="color:var(--acc)">RESULTING <span class="ats-hl">ATS</span></span>
+          <span class="ats-hl" style="font-size:14px">₹${f2(effTgt)}</span>
+        </div>
+      </div>`:''}
+    </div>
+  </div>`;
+
+  el('rt-static').style.display='block';
+  updateRTResults();
+}
+
+/* ── renderLevers: per-type tabs with total-users lock ── */
+function renderLevers(){
+  el('rt-static').style.display='none';
+  if(simType==='core'){renderCoreLevers();return;}
+  const d=LDEFS[simType];
+  const dsTotal=g('ds_upd_u')+g('ds_nu_u');
+  const simUpdU=getSS('ds_upd_u');
+  const simNuU=getSS('ds_nu_u');
+  const simConv=dsTotal>0?(simUpdU/dsTotal*100):0;
+  const currConv=dsTotal>0?(g('ds_upd_u')/dsTotal*100):0;
+  const lm=isLM();
+
+  /* Total-users lock button for this segment */
+  const tuLocked=totalUsersLocked[simType]||false;
+  const tuBtnHtml=`<div style="display:flex;align-items:center;gap:8px;background:${lm?'#EAF4F8':'rgba(255,255,255,0.03)'};border:1px solid ${tuLocked?d.colHex:'var(--bdr-2)'};padding:6px 12px;margin-bottom:1px">
+    <button onclick="totalUsersLocked['${simType}']=!totalUsersLocked['${simType}'];renderLevers()"
+      style="background:${tuLocked?d.colHex:'none'};border:1px solid ${tuLocked?d.colHex:'var(--bdr-3)'};color:${tuLocked?'#001122':'var(--tx-4)'};font-size:8px;padding:3px 10px;cursor:pointer;font-family:var(--mono);font-weight:700">
+      ${tuLocked?'■ TOTAL USERS LOCKED':'□ LOCK TOTAL USERS'}
+    </button>
+    <span style="font-size:9px;color:var(--tx-4);font-family:var(--mono)">${tuLocked?'Total users fixed — splits will adjust freely':'By default DS updater+non-updater total is conserved'}</span>
+  </div>`;
+
+  el('sim-levers').innerHTML=`
+  <div class="lv-panel">
+    <div class="lv-panel-hdr">
+      <div class="dot" style="background:${d.colHex}"></div>
+      <span class="ttl">${d.title}</span>
+      <span style="margin-left:auto;font-size:9px;color:var(--tx-4)">□=LOCK  ↺=RESET</span>
+    </div>
+    ${simType==='ds'?`
+    <div style="background:rgba(0,255,255,0.05);border-bottom:1px solid var(--bdr-2);padding:8px 12px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+      <div>
+        <div style="font-size:8px;color:var(--acc);letter-spacing:0.08em;font-weight:600;margin-bottom:3px">CONV RATE</div>
+        <div style="font-size:15px;font-family:var(--mono);font-weight:700;color:var(--acc)">${(getSS('ds_conv')||0).toFixed(2)}%</div>
+        <div style="font-size:8px;color:var(--tx-4);font-family:var(--mono)">base: ${currConv.toFixed(2)}%</div>
+      </div>
+      <div>
+        <div style="font-size:8px;color:#00C8E8;letter-spacing:0.08em;font-weight:600;margin-bottom:3px">UPDATER USERS</div>
+        <div style="font-size:15px;font-family:var(--mono);font-weight:700;color:#00C8E8">${fN(simUpdU)}</div>
+        <div style="font-size:8px;color:var(--tx-4);font-family:var(--mono)">base: ${fN(g('ds_upd_u'))}</div>
+      </div>
+      <div>
+        <div style="font-size:8px;color:var(--tx-3);letter-spacing:0.08em;font-weight:600;margin-bottom:3px">NON-UPD USERS</div>
+        <div style="font-size:15px;font-family:var(--mono);font-weight:700;color:var(--tx-2)">${fN(simNuU)}</div>
+        <div style="font-size:8px;color:var(--tx-4);font-family:var(--mono)">base: ${fN(g('ds_nu_u'))}</div>
+      </div>
+      <div>
+        <div style="font-size:8px;color:var(--acc);letter-spacing:0.08em;font-weight:600;margin-bottom:3px">DS TOTAL</div>
+        <div style="font-size:15px;font-family:var(--mono);font-weight:700;color:var(--tx-2)">${fN(dsTotal)}</div>
+        <div style="font-size:8px;color:${lm?'#0B8A5A':'#4AF6C3'};font-family:var(--mono)">${tuLocked?'can change':'conserved ✓'}</div>
+      </div>
+    </div>`:''}
+    ${tuBtnHtml}
+    <div class="lv-panel-body">${d.levers.map(lv=>mkSlider(lv,d.colHex)).join('')}</div>
+  </div>`;
+}
+
+/* ── Notebar ── */
+let _notebarVisible=false;
+function toggleNote(){
+  _notebarVisible=!_notebarVisible;
+  var nb=el('notebar');
+  if(!nb)return;
+  nb.style.display=_notebarVisible?'flex':'none';
+}
+function collapseNote(){
+  var nb=el('notebar');
+  var body=nb?nb.querySelector('.notebar-body'):null;
+  if(!nb||!body)return;
+  var isCollapsed=body.style.display==='none';
+  body.style.display=isCollapsed?'flex':'none';
+  var btn=el('notebar-toggle');
+  if(btn)btn.textContent=isCollapsed?'−':'+';
+}
+function clearNote(){if(confirm('Clear all notes?')){const t=el('notebar-ta');if(t)t.value='';}}
+function exportNote(){const t=el('notebar-ta');if(t){navigator.clipboard?.writeText(t.value).then(()=>alert('Notes copied!')).catch(()=>alert(t.value));}}
+
+/* Drag notebar - called after DOM ready */
+function initNotebar(){
+  const hdr=el('notebar-hdr');const nb=el('notebar');
+  if(!hdr||!nb)return;
+  let drag=false,ox=0,oy=0;
+  hdr.addEventListener('mousedown',e=>{
+    if(e.target.tagName==='BUTTON')return;
+    drag=true;
+    const r=nb.getBoundingClientRect();
+    ox=e.clientX-r.left; oy=e.clientY-r.top;
+    nb.style.right='';nb.style.bottom='';
+    nb.style.left=r.left+'px';nb.style.top=r.top+'px';
+    nb.style.position='fixed';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove',e=>{
+    if(!drag)return;
+    const x=Math.max(0,Math.min(window.innerWidth-100,e.clientX-ox));
+    const y=Math.max(0,Math.min(window.innerHeight-32,e.clientY-oy));
+    nb.style.left=x+'px';nb.style.top=y+'px';
+  });
+  document.addEventListener('mouseup',()=>{drag=false;});
+}
+
+/* ── Export ── */
+function openExport(){el('export-overlay').style.display='block';el('export-panel').style.display='block';}
+function closeExport(){el('export-overlay').style.display='none';el('export-panel').style.display='none';}
+
+function exportCSV(){
+  calcAll();
+  const rows=[
+    ['METRIC','ACTUAL','UNIT'],
+    ['NFA Users',C.nfa,'users'],
+    ['Total GMV',C.G,'INR'],
+    ['Overall ATS',C.A,'INR'],
+    ['Total Txns',C.T,'txns'],
+    ['Total 1st Txns',C.o1,'txns'],
+    ['','',''],
+    ['DS Users',C.ds.u,'users'],
+    ['DS Updater Users',g('ds_upd_u'),'users'],
+    ['DS Non-Upd Users',g('ds_nu_u'),'users'],
+    ['DS Conv Rate%',(g('ds_upd_u')/(g('ds_upd_u')+g('ds_nu_u'))*100).toFixed(2),'%'],
+    ['DS Txns',C.ds.t,'txns'],['DS GMV',C.ds.g,'INR'],['DS ATS',C.ds.a,'INR'],
+    ['DS Txn Contribution%',(C.ds.tc*100).toFixed(2),'%'],
+    ['DS ATS Contribution',C.ds.acn,'INR'],['DS 1st Txns',C.ds.o1,'txns'],
+    ['DS Updater Freq',g('ds_upd_freq'),''],['DS Updater ATS',g('ds_upd_ats'),'INR'],
+    ['DS Non-Upd Freq',g('ds_nu_freq'),''],['DS Non-Upd ATS',g('ds_nu_ats'),'INR'],
+    ['DS Update Rate D0',g('ds_ur1'),'%'],['DS Update Rate W0',g('ds_ur7'),'%'],
+    ['DS Update Rate M0',g('ds_ur30'),'%'],
+    ['','',''],
+    ['Manual Users',g('ms_u'),'users'],['Manual Freq',g('ms_freq'),''],
+    ['Manual M0 ATS',g('ms_m0_ats'),'INR'],['Manual Txns',C.ms.t,'txns'],
+    ['Manual GMV',C.ms.g,'INR'],['Manual ATS',C.ms.a,'INR'],['Manual 1st Txns',C.ms.o1,'txns'],
+    ['','',''],
+    ['Weekly Users',g('ws_u'),'users'],['Weekly Freq',g('ws_freq'),''],
+    ['Weekly M0 ATS',g('ws_m0_ats'),'INR'],['Weekly Txns',C.ws.t,'txns'],
+    ['Weekly GMV',C.ws.g,'INR'],['Weekly ATS',C.ws.a,'INR'],['Weekly 1st Txns',C.ws.o1,'txns'],
+    ['','',''],
+    ['Monthly Users',g('mth_u'),'users'],['Monthly Freq',g('mth_freq'),''],
+    ['Monthly M0 ATS',g('mth_m0_ats'),'INR'],['Monthly Txns',C.mth.t,'txns'],
+    ['Monthly GMV',C.mth.g,'INR'],['Monthly ATS',C.mth.a,'INR'],['Monthly 1st Txns',C.mth.o1,'txns'],
+  ];
+  const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  dlFile('DELTA_export_'+Date.now()+'.csv',csv,'text/csv');
+  closeExport();
+}
+
+function exportXLSX(){
+  /* Build HTML table that Excel can open */
+  calcAll();
+  const hl='#3CD7FF';
+  const rows=[
+    {h:true,cells:['DELTA — Jar Activation Pod M0 Export','','']},
+    {h:true,cells:['METRIC','VALUE','UNIT']},
+    {cells:['NFA Users',C.nfa,'users']},
+    {cells:['Total GMV (₹)',C.G,'INR']},
+    {ats:true,cells:['Overall ATS (₹)',C.A,'INR']},
+    {cells:['Total Txns',C.T,'txns']},
+    {cells:['Total 1st Txns',C.o1,'txns']},
+    {sep:true},{h:true,cells:['Daily Savings (DS)','','']},
+    {cells:['DS Updater Users',g('ds_upd_u'),'']},
+    {cells:['DS Non-Upd Users',g('ds_nu_u'),'']},
+    {cells:['DS Conv Rate%',(g('ds_upd_u')/(g('ds_upd_u')+g('ds_nu_u'))*100).toFixed(2),'%']},
+    {cells:['DS Total Txns',C.ds.t,'txns']},
+    {cells:['DS GMV',C.ds.g,'INR']},
+    {ats:true,cells:['DS ATS (₹)',C.ds.a,'INR']},
+    {cells:['DS 1st Txns',C.ds.o1,'txns']},
+    {sep:true},{h:true,cells:['Manual Savings','','']},
+    {cells:['MS Txns',C.ms.t,'txns']},{cells:['MS GMV',C.ms.g,'INR']},
+    {ats:true,cells:['MS ATS (₹)',C.ms.a,'INR']},{cells:['MS 1st Txns',C.ms.o1,'txns']},
+    {sep:true},{h:true,cells:['Weekly Savings','','']},
+    {cells:['WS Txns',C.ws.t,'txns']},{cells:['WS GMV',C.ws.g,'INR']},
+    {ats:true,cells:['WS ATS (₹)',C.ws.a,'INR']},{cells:['WS 1st Txns',C.ws.o1,'txns']},
+    {sep:true},{h:true,cells:['Monthly Savings','','']},
+    {cells:['MTH Txns',C.mth.t,'txns']},{cells:['MTH GMV',C.mth.g,'INR']},
+    {ats:true,cells:['MTH ATS (₹)',C.mth.a,'INR']},{cells:['MTH 1st Txns',C.mth.o1,'txns']},
+  ];
+  const htmlStr='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">'
+    +'<head><meta charset="UTF-8"/></'+'head>'
+    +'<body><table border="1">'
+    +rows.map(r=>{
+      if(r.sep) return '<tr><td colspan="3" style="background:#eee"></td></tr>';
+      const bg=r.h?'background:#005F77;color:white;font-weight:bold':r.ats?'background:#E0F7FA;color:#006080;font-weight:bold':'';
+      return '<tr>'+r.cells.map(c=>`<td style="${bg}">${c}</td>`).join('')+'</tr>';
+    }).join('')
+    +'</table></'+'body></'+'html>';
+  dlFile('DELTA_export_'+Date.now()+'.xls',htmlStr,'application/vnd.ms-excel');
+  closeExport();
+}
+
+function exportPDF(){
+  closeExport();
+  setTimeout(()=>window.print(),200);
+}
+
+function dlFile(name,content,type){
+  /* data-URI approach works in sandboxed iframes where Blob/ObjectURL may be blocked */
+  const a=document.createElement('a');
+  a.style.display='none';
+  a.href='data:'+type+';charset=utf-8,'+encodeURIComponent(content);
+  a.download=name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){document.body.removeChild(a);},100);
+}
+
+/* ── Chat ── */
+let chatH=[];
+function saveKey(){const k=el('api-key').value.trim();if(k){try{localStorage.setItem(AK,k);}catch(e){}el('key-st').textContent='KEY SAVED ✓';setTimeout(()=>el('key-st').textContent='',2000);}}
+function getKey(){const v=el('api-key').value.trim();if(v)return v;try{return localStorage.getItem(AK)||'';}catch(e){return '';}}
+async function sendChat(){
+  const msg=el('cinput').value.trim();if(!msg)return;
+  const key=getKey();if(!key){addMsg('ai','ERROR: ENTER ANTHROPIC API KEY ABOVE');return;}
+  el('cinput').value='';el('s-btn').disabled=true;
+  addMsg('user',msg);const th=addThink();calcAll();
+  const sys=`You are DELTA, activation pod analyst for Jar (Indian fintech gold savings). Be concise, numerical, step-by-step. Use ₹, Indian numbers. Plain text only.
+M0: NFA=${fN(C.nfa)} GMV=${fC(C.G)} ATS=₹${f2(C.A)} Txns=${fN(C.T)} 1stTxns=${fN(C.o1)}
+DS: u=${fN(C.ds.u)} t=${fN(C.ds.t)} fa=${f2(C.ds.fa)} ats=₹${f2(C.ds.a)} gmv=${fC(C.ds.g)} tc=${pct(C.ds.tc)} acn=₹${f2(C.ds.acn)} gc=${pct(C.ds.gc)} act=${g('ds_act')}% o1=${fN(C.ds.o1)}|Upd:u=${fN(g('ds_upd_u'))} f=${g('ds_upd_freq')} ats=₹${g('ds_upd_ats')} ur1d=${g('ds_ur1')}% ur7d=${g('ds_ur7')}% ur30d=${g('ds_ur30')}%|Nu:u=${fN(g('ds_nu_u'))} f=${g('ds_nu_freq')} ats=₹${g('ds_nu_ats')}
+MS: u=${fN(g('ms_u'))} f=${g('ms_freq')} ats=₹${g('ms_m0_ats')} gmv=${fC(C.ms.g)} tc=${pct(C.ms.tc)} act=${g('ms_act')}%
+WS: u=${fN(g('ws_u'))} f=${g('ws_freq')} ats=₹${g('ws_m0_ats')} gmv=${fC(C.ws.g)} tc=${pct(C.ws.tc)} act=${g('ws_act')}%
+MTH: u=${fN(g('mth_u'))} f=${g('mth_freq')} ats=₹${g('mth_m0_ats')} gmv=${fC(C.mth.g)} tc=${pct(C.mth.tc)} act=${g('mth_act')}%
+Formulas: GMV=Txns×ATS | ATS=G/T=Σ(tc×ats) | DS_ATS=(upd_t×upd_ats+nu_t×nu_ats)/ds_t | 1stTxn=NFA×act%`;
+  chatH.push({role:'user',content:msg});
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:chatH})});
+    const d=await res.json();if(d.error)throw new Error(d.error.message);
+    const r=d.content?.[0]?.text||'NO RESPONSE';chatH.push({role:'assistant',content:r});th.remove();addMsg('ai',r);
+  }catch(e){th.remove();addMsg('ai','ERROR: '+e.message);}
+  el('s-btn').disabled=false;
+}
+function addMsg(role,txt){
+  const w=el('chat-msgs');const d=document.createElement('div');d.className='cmsg'+(role==='user'?' user':'');
+  d.innerHTML=`<div class="cbub ${role==='user'?'user':'ai'}">${txt.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;return d;
+}
+function addThink(){
+  const w=el('chat-msgs');const d=document.createElement('div');d.className='cmsg';
+  d.innerHTML=`<div class="cbub ai"><span class="thinker"><span></span><span></span><span></span></span></div>`;
+  w.appendChild(d);w.scrollTop=w.scrollHeight;return d;
+}
+
+/* ── Theme toggle ── */
+function toggleTheme(){
+  const isLight=document.documentElement.classList.toggle('light');
+  try{localStorage.setItem('delta_theme',isLight?'light':'dark');}catch(e){}
+  /* update chart tooltip/grid colors on next render */
+  const btn=el('theme-btn');
+  if(btn)btn.textContent=isLight?'● DARK':'◑ LIGHT';
+}
+
+/* ── Calculator ── */
+let calcState={display:'0',expr:'',freshResult:false};
+function cDisp(){
+  el('calc-display').textContent=calcState.display;
+  el('calc-expr').textContent=calcState.expr||'';
+}
+function cBtn(v){
+  const s=calcState;
+  if(v==='AC'){calcState={display:'0',expr:'',freshResult:false};}
+  else if(v==='+/-'){
+    if(s.display!=='0')calcState.display=s.display.startsWith('-')?s.display.slice(1):'-'+s.display;
+  }
+  else if(v==='%'){
+    try{calcState.display=String(parseFloat(s.display)/100);}catch(e){}
+  }
+  else if(v==='='){
+    try{
+      const expr=(s.expr+s.display).replace(/×/g,'*').replace(/÷/g,'/');
+      const result=Function('"use strict";return('+expr+')')();
+      const formatted=isFinite(result)?parseFloat(result.toFixed(10)).toString():'ERROR';
+      calcState={display:formatted,expr:s.expr+s.display+' =',freshResult:true};
+    }catch(e){calcState={display:'ERROR',expr:'',freshResult:true};}
+  }
+  else if(['+','-','*','/'].includes(v)){
+    if(s.display==='ERROR'){calcState={display:'0',expr:'',freshResult:false};}
+    else{
+      calcState.expr=(s.freshResult?s.display:s.expr+s.display)+v;
+      calcState.display='0';calcState.freshResult=false;
+    }
+  }
+  else if(v==='.'){
+    if(s.freshResult){calcState={display:'0.',expr:'',freshResult:false};}
+    else if(!s.display.includes('.'))calcState.display+='.';
+  }
+  else{ /* digit */
+    if(s.freshResult){calcState={display:v,expr:'',freshResult:false};}
+    else calcState.display=s.display==='0'?v:s.display+v;
+  }
+  cDisp();
+}
+/* Keyboard support for calculator when sidebar is visible */
+document.addEventListener('keydown',function(e){
+  const sb=document.querySelector('.sidebar');
+  if(!sb||sb.classList.contains('collapsed'))return;
+  const focus=document.activeElement;
+  if(focus&&['INPUT','TEXTAREA'].includes(focus.tagName))return;
+  const map={'Enter':'=','Backspace':'AC','Escape':'AC'};
+  const key=map[e.key]||e.key;
+  if('0123456789.+-*/=ACac%'.includes(key)){e.preventDefault();cBtn(key==='AC'||key==='ac'?'AC':key);}
+});
+
+/* ── Nav ── */
+function toggleSidebar(){
+  const sb=el('sidebar-el');
+  const br=document.querySelector('.body-row');
+  if(!sb) return;
+  const isCollapsed=sb.classList.toggle('collapsed');
+  if(br) br.classList.toggle('sb-collapsed', isCollapsed);
+}
+function goTo(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  el('page-'+pg)?.classList.add('on');
+  document.querySelector(`.nav-item[data-pg="${pg}"]`)?.classList.add('on');
+  if(pg==='dashboard')updateDashboard();
+  if(pg==='simulator'){calcAll();initSim();renderLevers();updateSim();}
+  if(pg==='chat'){try{const k=localStorage.getItem(AK);if(k&&el('api-key'))el('api-key').value=k;}catch(e){}}
+}
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.pg)));
+document.querySelectorAll('#sim-tabs .tabbtn').forEach(b=>{
+  b.addEventListener('click',()=>{document.querySelectorAll('#sim-tabs .tabbtn').forEach(x=>x.classList.remove('on'));b.classList.add('on');simType=b.dataset.st;renderLevers();});
+});
+document.querySelectorAll('#page-inputs .fi').forEach(i=>i.addEventListener('input',onInput));
+/* ds_total_u and ds_ur30 are already .fi so covered above */
+
+
+/* Date range */
+function updateDatePeriod(){
+  var f=el('data-date-from'),t=el('data-date-to'),d=el('date-period');
+  if(!f||!t||!d)return;
+  if(f.value&&t.value){
+    var days=Math.round((new Date(t.value)-new Date(f.value))/(864e5));
+    if(days<0){d.textContent='INVALID';d.style.color='var(--dn)';return;}
+    d.textContent=days+' DAYS ('+(days/30.44).toFixed(1)+' MONTHS)';
+    d.style.color='var(--up)';
+  }else{d.textContent='-- SELECT RANGE --';d.style.color='var(--tx-4)';}
+}
+(function(){
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  var pad=function(d){return d<10?'0'+d:d;};
+  var from=y+'-'+pad(m+1)+'-01';
+  var last=new Date(y,m+1,0);
+  var to=y+'-'+pad(m+1)+'-'+pad(last.getDate());
+  setTimeout(function(){
+    if(el('data-date-from'))el('data-date-from').value=from;
+    if(el('data-date-to'))el('data-date-to').value=to;
+    updateDatePeriod();
+  },150);
+})();
+
+/* ── Init ── */
+(function(){
+  try{const t=localStorage.getItem('delta_theme');if(t==='light'){document.documentElement.classList.add('light');const btn=el('theme-btn');if(btn)btn.textContent='● DARK';}}catch(e){}
+  loadSessions();active=sessions[0];loadFields(active);computeDsSplit();calcAll();renderDerived();renderTabs();
+  if(el('status-sess'))el('status-sess').textContent='SESSION: '+active.name;
+  try{const k=localStorage.getItem(AK);if(k&&el('api-key'))el('api-key').value=k;}catch(e){}
+  cDisp();
+  initNotebar();
+  /* Restore note */
+  try{const n=localStorage.getItem('delta_note');if(n&&el('notebar-ta'))el('notebar-ta').value=n;}catch(e){}
+  el('notebar-ta')?.addEventListener('input',function(){try{localStorage.setItem('delta_note',this.value);}catch(e){}});
+})();
+</script>
+</body>
+</html>
