@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PARSE by Harsh // Predictive Analysis, Reporting &amp; Simulation Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="scanline"></div>
+  <div class="micro-grid"></div>
+  <div class="shell">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:0;min-width:0;">
+        <button class="hbg" id="hbg-btn" onclick="toggleSidebar()" title="Toggle sidebar">
+          <span></span><span></span><span></span>
+        </button>
+        <span class="tb-brand" style="margin-right:10px;">PARSE</span>
+        <span style="color:var(--ov);font-size:14px;margin-right:10px;">|</span>
+        <span class="tb-fullname">PREDICTIVE ANALYSIS, REPORTING &amp; SIMULATION ENGINE · BY HARSH</span>
+        <span style="color:var(--ov);font-size:10px;margin:0 8px;">·</span>
+        <span class="tb-tag">SYSTEM_SYNC: ACTIVE</span>
+        <span style="color:var(--ov);font-size:10px;margin:0 8px;">·</span>
+        <span style="font-size:9px;color:var(--tx-4);letter-spacing:0.1em;font-weight:600;">M0_MONTHLY</span>
+      </div>
+      <div class="tb-right">
+        <button class="tb-btn" onclick="openExport()" title="Export data">↓ EXPORT</button>
+        <button class="tb-btn" onclick="toggleNote()" title="Notebar">📝 NOTES</button>
+        <button class="tb-btn" onclick="toggleTheme()" id="theme-btn">◑ THEME</button>
+        <span style="color:var(--ov);font-size:12px;">|</span>
+        <span class="tb-status">SAVED:</span>
+        <span class="save-pip dirty" id="sdot"></span>
+        <span class="tb-time" id="clock">—</span>
+      </div>
+    </header>
+
+    <div class="body-row">
+      <nav class="sidebar" id="sidebar-el">
+        <div class="sb-brand-mini">
+          <span class="sb-logo">P</span>
+          <div style="display:flex;flex-direction:column;">
+            <span style="font-size:10px;font-weight:700;color:var(--cy);letter-spacing:0.12em;">PARSE</span>
+            <span class="sb-ver">BY HARSH · V1.0</span>
+          </div>
+        </div>
+
+        <div style="padding:6px 0;border-bottom:1px solid var(--ov);flex-shrink:0;">
+          <div style="font-size:8px;color:var(--tx-4);letter-spacing:0.12em;text-transform:uppercase;padding:2px 14px 5px;font-weight:600;">NAVIGATION</div>
+          <button class="nav-item on" data-pg="inputs">
+            <span class="ni-icon">⌨</span>
+            <span>INPUTS</span>
+            <span class="nav-key">F1</span>
+          </button>
+          <button class="nav-item" data-pg="dashboard">
+            <span class="ni-icon">◈</span>
+            <span>DASHBOARD</span>
+            <span class="nav-key">F2</span>
+          </button>
+          <button class="nav-item" data-pg="simulator">
+            <span class="ni-icon">⚡</span>
+            <span>SIMULATOR</span>
+            <span class="nav-key">F3</span>
+          </button>
+          <button class="nav-item" data-pg="chat">
+            <span class="ni-icon">◎</span>
+            <span>ASK PARSE</span>
+            <span class="nav-key">F4</span>
+          </button>
+        </div>
+
+        <div class="sb-sessions">
+          <div class="sb-sess-title">ANALYSES</div>
+          <div id="s-tabs"></div>
+          <button class="sess-new" onclick="newSess()">+ NEW ANALYSIS</button>
+        </div>
+
+        <div style="border-top:1px solid var(--ov);flex-shrink:0;">
+          <div style="font-size:8px;color:var(--cy);letter-spacing:0.12em;font-weight:700;padding:5px 10px 3px;text-transform:uppercase;border-bottom:1px solid var(--ov);">CALCULATOR</div>
+          <div id="calc-display">0</div>
+          <div id="calc-expr"></div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);">
+            <button class="cbtn cbtn-fn" onclick="cBtn('AC')">AC</button>
+            <button class="cbtn cbtn-fn" onclick="cBtn('+/-')">±</button>
+            <button class="cbtn cbtn-fn" onclick="cBtn('%')">%</button>
+            <button class="cbtn cbtn-op" onclick="cBtn('/')">÷</button>
+            <button class="cbtn" onclick="cBtn('7')">7</button>
+            <button class="cbtn" onclick="cBtn('8')">8</button>
+            <button class="cbtn" onclick="cBtn('9')">9</button>
+            <button class="cbtn cbtn-op" onclick="cBtn('*')">×</button>
+            <button class="cbtn" onclick="cBtn('4')">4</button>
+            <button class="cbtn" onclick="cBtn('5')">5</button>
+            <button class="cbtn" onclick="cBtn('6')">6</button>
+            <button class="cbtn cbtn-op" onclick="cBtn('-')">−</button>
+            <button class="cbtn" onclick="cBtn('1')">1</button>
+            <button class="cbtn" onclick="cBtn('2')">2</button>
+            <button class="cbtn" onclick="cBtn('3')">3</button>
+            <button class="cbtn cbtn-op" onclick="cBtn('+')">+</button>
+            <button class="cbtn" style="grid-column:span 2" onclick="cBtn('0')">0</button>
+            <button class="cbtn" onclick="cBtn('.')">.</button>
+            <button class="cbtn cbtn-eq" onclick="cBtn('=')">=</button>
+          </div>
+        </div>
+
+        <div class="sb-footer" style="margin-top:auto;">
+          <div class="sb-version">PARSE · PREDICTIVE TERMINAL<br>M0 MONTHLY · v1.0<br>LOCAL + SERVER API</div>
+        </div>
+      </nav>
+
+      <div class="main" id="mn">
+        <div class="page on" id="page-inputs">
+          <div class="panel-bar">
+            <span class="panel-title">MONTHLY INPUTS — M0 ACTUALS</span>
+            <span class="panel-sub">EDITABLE FIELDS BELOW · AUTO FIELDS CALCULATED</span>
+          </div>
+
+          <div class="date-range-bar">
+            <span style="font-size:8px;color:var(--acc);font-weight:700;letter-spacing:0.1em;">DATA PERIOD</span>
+            <input type="date" class="date-inp" id="data-date-from-summary" onchange="updateDatePeriodFromSummary()">
+            <span style="font-size:9px;color:var(--tx-4);">→</span>
+            <input type="date" class="date-inp" id="data-date-to-summary" onchange="updateDatePeriodFromSummary()">
+            <span style="font-size:8px;color:var(--tx-4);letter-spacing:0.08em;">DURATION:</span>
+            <span id="date-period">— SELECT RANGE —</span>
+          </div>
+
+          <div class="date-range-bar">
+            <span class="date-range-label">📅 DATA PERIOD</span>
+            <input type="date" class="date-inp fi" id="data-date-from" title="Period start date" onchange="updateDateDisplay()">
+            <span class="date-sep">→</span>
+            <input type="date" class="date-inp fi" id="data-date-to" title="Period end date" onchange="updateDateDisplay()">
+            <span class="date-period-tag">DURATION:</span>
+            <span id="date-period-display">— SELECT RANGE —</span>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section-hdr">
+              <div class="itype-bar" style="background:var(--tx-3)"></div>
+              <span class="itype-name" style="color:var(--tx-2)">CORE</span>
+              <span class="itype-desc">Platform-level inputs</span>
+            </div>
+            <div class="input-grid">
+              <div class="g3">
+                <div class="fg">
+                  <label class="fl">NFA USERS</label>
+                  <input class="fi" type="number" id="nfa" value="100000" placeholder="e.g. 100000">
+                </div>
+              </div>
+              <div class="auto-row">
+                <div class="auto-row-label">AUTO-CALCULATED</div>
+                <div class="g3">
+                  <div class="fg"><label class="fl">TOTAL M0 TXNS</label><input class="fa" id="c_total_txns" readonly></div>
+                  <div class="fg"><label class="fl">TOTAL GMV (₹)</label><input class="fa" id="c_total_gmv" readonly></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section-hdr">
+              <div class="itype-bar" style="background:var(--c-ds)"></div>
+              <span class="itype-name" style="color:var(--c-ds)">DAILY SAVINGS (DS)</span>
+              <span class="itype-desc">Split derived from Total Users × Update Rate 30D</span>
+            </div>
+            <div class="input-grid">
+              <div class="g4">
+                <div class="fg"><label class="fl">TOTAL DS USERS</label><input class="fi" type="number" id="ds_total_u" value="3911574" placeholder="3911574"></div>
+                <div class="fg"><label class="fl">M0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur30" value="7.2" step="0.1" placeholder="7.2"></div>
+                <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_ft_ats" value="55" step="0.5" placeholder="55"></div></div>
+                <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ds_act" value="30" step="0.1" placeholder="30.0"></div>
+              </div>
+
+              <input type="hidden" id="ds_upd_u" value="281633">
+              <input type="hidden" id="ds_nu_u" value="3629941">
+
+              <div class="input-block">
+                <div class="input-block-label">UPDATERS — auto-computed from Total × Update Rate 30D</div>
+                <div class="g4">
+                  <div class="fg"><label class="fl">UPDATER USERS (auto)</label><input class="fa" id="ds_upd_u_disp" readonly title="= Total DS Users × Update Rate 30D%"></div>
+                  <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ds_upd_freq" value="12.98" step="0.01" placeholder="12.98"></div>
+                  <div class="fg"><label class="fl">ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_upd_ats" value="91.85" step="0.01" placeholder="91.85"></div></div>
+                </div>
+                <div style="font-size:9px;color:var(--tx-4);margin-top:5px;font-family:var(--mono)">Formula: Updater Users = Total DS Users × Update Rate 30D%</div>
+              </div>
+
+              <div class="input-block">
+                <div class="input-block-label">NON-UPDATERS — auto-computed remainder</div>
+                <div class="g4">
+                  <div class="fg"><label class="fl">NON-UPD USERS (auto)</label><input class="fa" id="ds_nu_u_disp" readonly title="= Total DS Users − Updater Users"></div>
+                  <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ds_nu_freq" value="19.48" step="0.01" placeholder="19.48"></div>
+                  <div class="fg"><label class="fl">ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ds_nu_ats" value="58.56" step="0.01" placeholder="58.56"></div></div>
+                </div>
+                <div style="font-size:9px;color:var(--tx-4);margin-top:5px;font-family:var(--mono)">Formula: Non-Updater Users = Total DS Users − Updater Users</div>
+              </div>
+
+              <div class="input-block" style="border-color:rgba(0,200,232,0.2);background:rgba(0,200,232,0.03)">
+                <div class="input-block-label" style="color:var(--acc)">D0 / W0 / M0 UPDATE RATE FUNNEL</div>
+                <div class="g3">
+                  <div class="fg"><label class="fl">D0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur1" value="2.1" step="0.1" placeholder="2.1"></div>
+                  <div class="fg"><label class="fl">W0 UPDATE RATE %</label><input class="fi" type="number" id="ds_ur7" value="5.3" step="0.1" placeholder="5.3"></div>
+                </div>
+              </div>
+
+              <div class="auto-row">
+                <div class="auto-row-label">AUTO-CALCULATED</div>
+                <div class="g5">
+                  <div class="fg"><label class="fl">TOTAL USERS</label><input class="fa" id="ds_users" readonly></div>
+                  <div class="fg"><label class="fl">REPEAT TXNS</label><input class="fa" id="ds_repeat_txns" readonly title="Updater Txns + Non-Upd Txns (excl. 1st transactions)"></div>
+                  <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ds_1txn" readonly title="NFA × Activation Rate %"></div>
+                  <div class="fg"><label class="fl">TOTAL M0 TXNS</label><input class="fa" id="ds_txns" readonly title="Repeat Txns + 1st Transactions"></div>
+                  <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ds_txn_c" readonly></div>
+                  <div class="fg"><label class="fl">REPEAT FREQ</label><input class="fa" id="ds_freq" readonly title="Repeat Txns / Total DS Users (excl. 1st txns)"></div>
+                  <div class="fg"><label class="fl">M0_ATS (₹)</label><input class="fa" id="ds_m0_ats" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ds_ats_cn" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ds_ats_cp" readonly></div>
+                  <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ds_gmv" readonly></div>
+                  <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ds_gmv_c" readonly></div>
+                  <div class="fg"><label class="fl">UPDATER M0 TXNS</label><input class="fa" id="ds_upd_txns" readonly></div>
+                  <div class="fg"><label class="fl">UPDATER GMV (₹)</label><input class="fa" id="ds_upd_gmv" readonly></div>
+                  <div class="fg"><label class="fl">NON-UPD M0 TXNS</label><input class="fa" id="ds_nu_txns" readonly></div>
+                  <div class="fg"><label class="fl">NON-UPD GMV (₹)</label><input class="fa" id="ds_nu_gmv" readonly></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section-hdr">
+              <div class="itype-bar" style="background:var(--c-ms)"></div>
+              <span class="itype-name" style="color:var(--c-ms)">MANUAL SAVINGS (MS)</span>
+            </div>
+            <div class="input-grid">
+              <div class="g5">
+                <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="ms_u" value="1200000" placeholder="1200000"></div>
+                <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ms_freq" value="2.0" step="0.01" placeholder="2.0"></div>
+                <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ms_ft_ats" value="100" placeholder="100"></div></div>
+                <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ms_m0_ats" value="120" step="1" placeholder="120"></div></div>
+                <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ms_act" value="24" step="0.1" placeholder="24.0"></div>
+              </div>
+              <div class="auto-row">
+                <div class="auto-row-label">AUTO-CALCULATED</div>
+                <div class="g5">
+                  <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="ms_txns" readonly></div>
+                  <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ms_txn_c" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ms_ats_cn" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ms_ats_cp" readonly></div>
+                  <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ms_gmv" readonly></div>
+                  <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ms_gmv_c" readonly></div>
+                  <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ms_1txn" readonly></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section-hdr">
+              <div class="itype-bar" style="background:var(--c-ws)"></div>
+              <span class="itype-name" style="color:var(--c-ws)">WEEKLY SAVINGS (WS)</span>
+            </div>
+            <div class="input-grid">
+              <div class="g5">
+                <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="ws_u" value="500000" placeholder="500000"></div>
+                <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="ws_freq" value="4.0" step="0.01" placeholder="4.0"></div>
+                <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ws_ft_ats" value="180" placeholder="180"></div></div>
+                <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="ws_m0_ats" value="200" step="1" placeholder="200"></div></div>
+                <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="ws_act" value="10" step="0.1" placeholder="10.0"></div>
+              </div>
+              <div class="auto-row">
+                <div class="auto-row-label">AUTO-CALCULATED</div>
+                <div class="g5">
+                  <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="ws_txns" readonly></div>
+                  <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="ws_txn_c" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="ws_ats_cn" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="ws_ats_cp" readonly></div>
+                  <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="ws_gmv" readonly></div>
+                  <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="ws_gmv_c" readonly></div>
+                  <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="ws_1txn" readonly></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="input-section">
+            <div class="input-section-hdr">
+              <div class="itype-bar" style="background:var(--c-mth)"></div>
+              <span class="itype-name" style="color:var(--c-mth)">MONTHLY SAVINGS (MTH)</span>
+            </div>
+            <div class="input-grid">
+              <div class="g5">
+                <div class="fg"><label class="fl">TOTAL USERS</label><input class="fi" type="number" id="mth_u" value="300000" placeholder="300000"></div>
+                <div class="fg"><label class="fl">FREQUENCY</label><input class="fi" type="number" id="mth_freq" value="1.0" step="0.01" placeholder="1.0"></div>
+                <div class="fg"><label class="fl">FT_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="mth_ft_ats" value="450" placeholder="450"></div></div>
+                <div class="fg"><label class="fl">M0_ATS (₹)</label><div class="fi-w"><span class="sym">₹</span><input class="fi" type="number" id="mth_m0_ats" value="500" step="5" placeholder="500"></div></div>
+                <div class="fg"><label class="fl">ACTIVATION RATE %</label><input class="fi" type="number" id="mth_act" value="6" step="0.1" placeholder="6.0"></div>
+              </div>
+              <div class="auto-row">
+                <div class="auto-row-label">AUTO-CALCULATED</div>
+                <div class="g5">
+                  <div class="fg"><label class="fl">M0 TXNS</label><input class="fa" id="mth_txns" readonly></div>
+                  <div class="fg"><label class="fl">TXN CONTRIBUTION %</label><input class="fa" id="mth_txn_c" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION #</label><input class="fa" id="mth_ats_cn" readonly></div>
+                  <div class="fg"><label class="fl">ATS CONTRIBUTION %</label><input class="fa" id="mth_ats_cp" readonly></div>
+                  <div class="fg"><label class="fl">GMV (₹)</label><input class="fa" id="mth_gmv" readonly></div>
+                  <div class="fg"><label class="fl">GMV CONTRIBUTION %</label><input class="fa" id="mth_gmv_c" readonly></div>
+                  <div class="fg"><label class="fl">1ST TRANSACTIONS</label><input class="fa" id="mth_1txn" readonly></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="page" id="page-dashboard">
+          <div class="panel-bar"><span class="panel-title">DASHBOARD — M0 BREAKDOWN</span><span class="panel-sub">ALL 4 SAVINGS TYPES · LIVE</span></div>
+          <div class="panel-body-tight">
+            <div class="ns-grid">
+              <div class="ns-card c-amber"><div class="ns-label">TOTAL GMV</div><div class="ns-value" id="d-gmv">—</div></div>
+              <div class="ns-card c-cyan"><div class="ns-label">OVERALL <span class="ats-hl">ATS</span></div><div class="ns-value" id="d-ats">—</div></div>
+              <div class="ns-card c-green"><div class="ns-label">TOTAL 1ST TRANSACTIONS</div><div class="ns-value" id="d-1txn">—</div></div>
+            </div>
+
+            <div style="margin-top:10px;overflow-x:auto;border:1px solid var(--bdr-2);">
+              <table class="dt">
+                <thead>
+                  <tr>
+                    <th>METRIC</th>
+                    <th class="c-ds">DAILY SAVINGS</th>
+                    <th class="c-ms">MANUAL</th>
+                    <th class="c-ws">WEEKLY</th>
+                    <th class="c-mth">MONTHLY</th>
+                    <th>TOTAL</th>
+                  </tr>
+                </thead>
+                <tbody id="dt-body"></tbody>
+              </table>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:10px;">
+              <div class="ccard"><div class="ccard-hdr">GMV CONTRIBUTION %</div><div class="ccard-body" id="gmv-cbars"></div></div>
+              <div class="ccard"><div class="ccard-hdr">ATS CONTRIBUTION (₹)</div><div class="ccard-body" id="ats-cbars"></div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:1px;">
+              <div class="ccard"><div class="ccard-hdr">GMV BY TYPE</div><div class="ccard-body" style="height:180px"><canvas id="ch-gmv"></canvas></div></div>
+              <div class="ccard"><div class="ccard-hdr">ATS CONTRIBUTION (₹) — STACKED</div><div class="ccard-body" style="height:180px"><canvas id="ch-ats"></canvas></div></div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:1px;">
+              <div class="ccard">
+                <div class="ccard-hdr">1ST TRANSACTIONS BY TYPE — GROUPED</div>
+                <div class="ccard-body" style="height:170px"><canvas id="ch-1txn"></canvas></div>
+              </div>
+              <div class="ccard">
+                <div class="ccard-hdr">DS UPDATE RATE FUNNEL (D0/W0/M0)</div>
+                <div class="ccard-body" style="height:170px"><canvas id="ch-dsur"></canvas></div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;margin-top:1px;">
+              <div class="ccard">
+                <div class="ccard-hdr">ATS CONTRIBUTION (%)</div>
+                <div class="ccard-body" style="height:160px"><canvas id="ch-ats-pie"></canvas></div>
+              </div>
+              <div class="ccard">
+                <div class="ccard-hdr">GMV CONTRIBUTION (%)</div>
+                <div class="ccard-body" style="height:160px"><canvas id="ch-gmv-pie"></canvas></div>
+              </div>
+              <div class="ccard">
+                <div class="ccard-hdr">TOTAL USERS SPLIT</div>
+                <div class="ccard-body" style="height:160px"><canvas id="ch-users-pie"></canvas></div>
+              </div>
+            </div>
+
+            <div style="margin-top:1px;">
+              <div class="ccard">
+                <div class="ccard-hdr">DS — UPDATERS vs NON-UPDATERS</div>
+                <div class="ccard-body" style="padding:10px 12px">
+                  <div id="ds-split-cards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;"></div>
+                  <div style="height:120px"><canvas id="ch-dssplit"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="page" id="page-simulator">
+          <div class="panel-bar"><span class="panel-title">SIMULATOR — LEVER ANALYSIS</span><span class="panel-sub">ALL 3 NORTH STARS UPDATE SIMULTANEOUSLY</span></div>
+          <div class="panel-body-tight">
+            <div class="ns-grid">
+              <div class="ns-card c-amber"><div class="ns-label">GMV</div><div class="ns-value" id="s-gmv-v">—</div><div class="ns-delta" id="s-gmv-d"></div><div class="ns-base" id="s-gmv-b"></div></div>
+              <div class="ns-card c-cyan"><div class="ns-label">OVERALL <span class="ats-hl">ATS</span></div><div class="ns-value" id="s-ats-v">—</div><div class="ns-delta" id="s-ats-d"></div><div class="ns-base" id="s-ats-b"></div></div>
+              <div class="ns-card c-green"><div class="ns-label">TOTAL 1ST TXNS</div><div class="ns-value" id="s-nfa-v">—</div><div class="ns-delta" id="s-nfa-d"></div><div class="ns-base" id="s-nfa-b"></div></div>
+            </div>
+
+            <div style="margin-top:8px;">
+              <div class="ccard"><div class="ccard-hdr">SIMULATED VS ACTUAL — GMV BY TYPE</div><div class="ccard-body" style="height:150px"><canvas id="ch-sim"></canvas></div></div>
+            </div>
+
+            <div class="tabbar" id="sim-tabs" style="margin-top:8px;">
+              <button class="tabbtn on" data-st="ds">DS</button>
+              <button class="tabbtn" data-st="ms">MANUAL</button>
+              <button class="tabbtn" data-st="ws">WEEKLY</button>
+              <button class="tabbtn" data-st="mth">MONTHLY</button>
+              <button class="tabbtn" data-st="core">CORE &amp; TARGETS</button>
+            </div>
+
+            <div id="sim-levers"></div>
+
+            <div id="rt-static" style="display:none;margin-top:1px;">
+              <div class="lv-panel">
+                <div class="lv-panel-hdr"><div class="dot" style="background:var(--c-ds)"></div><span class="ttl">REVERSE TARGET — GMV</span></div>
+                <div class="lv-panel-body">
+                  <div class="rt-box">
+                    <div class="rt-label">SET TARGET GMV</div>
+                    <div class="rt-row">
+                      <label>TARGET GMV (₹)</label>
+                      <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:10px;color:var(--tx-3)">₹</span>
+                        <input class="rt-inp" type="number" id="rt-gmv" placeholder="e.g. 6000000000" oninput="updateRTResults()">
+                      </div>
+                    </div>
+                    <div id="rt-gmv-results"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="lv-panel">
+                <div class="lv-panel-hdr"><div class="dot" style="background:var(--c-ms)"></div><span class="ttl">REVERSE TARGET — ATS</span></div>
+                <div class="lv-panel-body">
+                  <div class="rt-box">
+                    <div class="rt-label">SET TARGET ATS</div>
+                    <div class="rt-row">
+                      <label>TARGET ATS (₹)</label>
+                      <div style="flex:1;display:flex;align-items:center;gap:8px;">
+                        <span style="font-size:10px;color:var(--tx-3)">₹</span>
+                        <input class="rt-inp" type="number" id="rt-ats" placeholder="e.g. 75.00" step="0.5" oninput="updateRTResults()">
+                      </div>
+                    </div>
+                    <div id="rt-ats-results"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="sim-cascade" style="margin-top:8px;"></div>
+            <button class="btn" style="margin-top:10px" onclick="resetSim()">↺ RESET ALL TO ACTUALS</button>
+          </div>
+        </div>
+
+        <div class="page" id="page-chat">
+          <div class="panel-bar"><span class="panel-title">ASK PARSE — AI ANALYSIS ENGINE</span><span class="panel-sub">POWERED BY YOUR BACKEND PROXY · KNOWS ALL M0 ACTUALS</span></div>
+          <div class="api-strip">
+            <span class="api-lbl">ANTHROPIC API KEY</span>
+            <input class="api-inp" type="password" id="api-key" placeholder="sk-ant-api03-..." autocomplete="off">
+            <button class="btn" onclick="saveKey()">SAVE KEY</button>
+            <span class="key-st" id="key-st"></span>
+          </div>
+          <div class="chat-wrap">
+            <div class="chat-msgs" id="chat-msgs">
+              <div class="cmsg">
+                <div class="cbub ai">PARSE ANALYSIS ENGINE ONLINE.
+Backend route active at /api/chat.
+
+Enter Anthropic API key above to activate, unless the server already has one configured.
+
+SAMPLE QUERIES:
+&gt; Which type contributes most to ATS?
+&gt; If DS activation rises 5pp, GMV impact?
+&gt; How to get overall ATS to ₹70?
+&gt; Which lever has highest leverage on GMV?</div>
+              </div>
+            </div>
+            <div class="chat-bar">
+              <input class="cinput" type="text" id="cinput" placeholder="&gt; ENTER QUERY..." onkeydown="if(event.key==='Enter')sendChat()">
+              <button class="btn btn-primary" id="s-btn" onclick="sendChat()">SEND</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <div class="status-left">
+        <div class="status-item"><div class="status-dot live"></div><span style="color:var(--up);font-weight:700;letter-spacing:0.1em;">SYS_HEALTH: OPTIMAL</span></div>
+        <div class="status-item" style="color:var(--ov);">|</div>
+        <div class="status-item"><span>FORMULA_VERIFIED ✓</span></div>
+        <div class="status-item"><span>PARSE · PREDICTIVE ANALYSIS · M0 MONTHLY</span></div>
+      </div>
+      <div style="display:flex;gap:16px;">
+        <span>STORAGE: LOCAL + SERVER API</span>
+        <span id="status-sess">SESSION: —</span>
+        <span style="color:var(--pu);font-weight:700;">V_1.0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="notebar" id="notebar" style="height:260px;display:flex;">
+    <div class="notebar-hdr" id="notebar-hdr">
+      <span>📝 NOTES</span>
+      <div class="notebar-hdr-btns">
+        <button onclick="exportNote()" title="Copy notes">⎘</button>
+        <button onclick="clearNote()" title="Clear">⌫</button>
+        <button id="notebar-toggle" onclick="collapseNote()" title="Collapse">−</button>
+        <button onclick="toggleNote()" title="Close" style="color:#FFB4AB;border-color:#FFB4AB;">×</button>
+      </div>
+    </div>
+    <div class="notebar-body" style="display:flex;flex:1;">
+      <textarea id="notebar-ta" placeholder="Write analysis notes here...&#10;&#10;Drag header to move. Type freely."></textarea>
+    </div>
+  </div>
+
+  <div id="export-overlay" class="export-overlay" style="display:none" onclick="closeExport()"></div>
+  <div id="export-panel" class="export-panel" style="display:none">
+    <div class="export-hdr">
+      <span class="export-title">⬇ EXPORT_DATA</span>
+      <button onclick="closeExport()" style="background:none;border:1px solid var(--ov);color:var(--tx-3);cursor:crosshair;font-size:12px;padding:2px 8px;font-family:var(--mono);">×</button>
+    </div>
+    <div class="export-body">
+      <div style="font-size:8px;color:var(--tx-4);letter-spacing:0.1em;margin-bottom:10px;text-transform:uppercase;">SELECT FORMAT</div>
+      <button class="export-btn" onclick="exportCSV()">
+        <span class="exp-icon">📄</span>
+        <div><div style="font-weight:700;letter-spacing:0.06em;">CSV — COMMA SEPARATED</div><span class="exp-desc">OPEN IN EXCEL · GOOGLE SHEETS · NUMBERS</span></div>
+      </button>
+      <button class="export-btn" onclick="exportXLSX()">
+        <span class="exp-icon">📊</span>
+        <div><div style="font-weight:700;letter-spacing:0.06em;">XLSX — EXCEL WORKBOOK</div><span class="exp-desc">NATIVE EXCEL FORMAT WITH STYLED HEADERS</span></div>
+      </button>
+      <button class="export-btn" onclick="exportPDF()">
+        <span class="exp-icon">🖨</span>
+        <div><div style="font-weight:700;letter-spacing:0.06em;">PDF — PRINT / SAVE</div><span class="exp-desc">USES BROWSER PRINT DIALOG</span></div>
+      </button>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,20 +1,26 @@
-# Simulation Engine
+# PARSE by Harsh
 
-Interactive financial simulation engine to model user behavior, GMV, and product levers with real time dashboards and scenario analysis.
+Predictive Analysis, Reporting & Simulation Engine
 
-##  Overview
-This project simulates financial product performance across different savings types (Daily, Weekly, Monthly, Manual) and helps analyze the impact of key levers like:
-- Activation rate
-- Frequency
-- Average transaction size (ATS)
 
-## Features
-- Real-time dashboard with GMV and transaction metrics
-- Scenario simulation for product decisions
-- Cohort-based analysis (updaters vs non-updaters)
-- Interactive UI with financial modeling
+- `server.js`: backend server and secure chat proxy route
+- `public/index.html`: UI markup
+- `public/css/styles.css`: extracted styling
+- `public/js/app.js`: extracted client logic
 
-## 🧠 What I Learned
-- Product thinking with metrics (GMV, ATS, retention)
-- Building simulation models for decision making
-- Translating business logic into UI
+## Run
+
+1. Use Node.js 18 or newer.
+2. Optional: copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`.
+3. Start the app:
+
+```bash
+npm start
+```
+
+Then open [http://localhost:3000](http://localhost:3000).
+
+## Notes
+
+- If you do not set `ANTHROPIC_API_KEY` on the server, you can still enter a key in the UI and it will be proxied through the backend.
+- Existing calculations, charts, sessions, notes, exports, and simulator behavior are preserved from the original single-file build.
